@@ -3,3 +3,12 @@
 Assistente pessoal local (LLM) + jobs determinísticos na nuvem.
 
 Ver docs/superpowers/specs/2026-03-12-thai-bot-design.md
+
+## Setup (M1)
+
+1. Python 3.12+
+2. `python -m venv .venv` e ative o venv
+3. `pip install -e ".[dev]"`
+4. Copie `.env.example` → `.env` e preencha `TELEGRAM_BOT_TOKEN`
+5. Instale [Ollama](https://ollama.com), puxe um modelo (`ollama pull llama3.2`)
+6. `python -m thai_bot`

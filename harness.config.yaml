@@ -1,0 +1,4 @@
+project_tracking:
+  tool: local
+release_management:
+  strategy: none
