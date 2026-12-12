@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+import json
+
+import httpx
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 from thai_bot.config import Settings
 from thai_bot.ollama_client import check_ollama, generate
+
+OLLAMA_PROMPT = (
+    "Responda em português do Brasil, uma frase curta: confirme que você está online."
+)
+OLLAMA_GENERATE_ERROR = (
+    "Falha ao gerar a resposta. Confira o modelo, rode `ollama pull` e OLLAMA_MODEL."
+)
 
 
 def start_text() -> str:
@@ -29,6 +39,18 @@ async def cmd_ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(ping_text())
 
 
+async def ollama_reply(settings: Settings) -> str:
+    try:
+        text = await generate(
+            settings.ollama_base_url,
+            settings.ollama_model,
+            OLLAMA_PROMPT,
+        )
+    except (httpx.HTTPError, json.JSONDecodeError, ValueError):
+        return OLLAMA_GENERATE_ERROR
+    return text or "(resposta vazia)"
+
+
 async def cmd_ollama(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     settings: Settings = context.application.bot_data["settings"]
     if not update.message:
@@ -40,12 +62,7 @@ async def cmd_ollama(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         )
         return
     await update.message.chat.send_action("typing")
-    text = await generate(
-        settings.ollama_base_url,
-        settings.ollama_model,
-        "Responda em português do Brasil, uma frase curta: confirme que você está online.",
-    )
-    await update.message.reply_text(text or "(resposta vazia)")
+    await update.message.reply_text(await ollama_reply(settings))
 
 
 def build_application(settings: Settings) -> Application:

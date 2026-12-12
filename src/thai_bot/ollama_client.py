@@ -7,7 +7,9 @@ async def check_ollama(
     base_url: str, client: httpx.AsyncClient | None = None
 ) -> bool:
     owns = client is None
-    client = client or httpx.AsyncClient(base_url=base_url, timeout=30.0)
+    client = client or httpx.AsyncClient(
+        base_url=base_url, timeout=30.0, trust_env=False
+    )
     try:
         r = await client.get("/api/tags")
         return r.status_code == 200
@@ -25,7 +27,9 @@ async def generate(
     client: httpx.AsyncClient | None = None,
 ) -> str:
     owns = client is None
-    client = client or httpx.AsyncClient(base_url=base_url, timeout=120.0)
+    client = client or httpx.AsyncClient(
+        base_url=base_url, timeout=120.0, trust_env=False
+    )
     try:
         r = await client.post(
             "/api/generate",
