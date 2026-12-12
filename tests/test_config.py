@@ -4,7 +4,7 @@ from thai_bot.config import load_settings
 
 
 def test_load_settings_requires_token(monkeypatch):
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     monkeypatch.setenv("OLLAMA_MODEL", "llama3.2")
     with pytest.raises(ValueError, match="TELEGRAM_BOT_TOKEN"):
