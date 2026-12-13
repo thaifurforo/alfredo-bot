@@ -42,6 +42,99 @@ def test_unknown_skips():
     assert classify(msg, RULES).kind == "skip"
 
 
+def _pattern_msg(from_addr: str, subject: str, age_days: float | None) -> EmailMessageView:
+    return EmailMessageView(
+        id="p", thread_id="tp", from_addr=from_addr, subject=subject,
+        snippet="", label_ids=[], internal_date=0, age_days=age_days,
+    )
+
+
+@pytest.mark.parametrize(
+    ("from_addr", "subject", "age_days", "kind", "label", "category"),
+    [
+        (
+            "support@duolingo.com", "Duolingo Update", None,
+            "important_keep", "Suportes", "duolingo",
+        ),
+        (
+            "OLX <contato@olx.com.br>", "Você recebeu uma mensagem", None,
+            "important_keep", None, None,
+        ),
+        (
+            "Enjoei <vendas@enjoei.com.br>", "Nova pergunta", None,
+            "important_keep", None, None,
+        ),
+        (
+            "Google <no-reply@accounts.google.com>", "Alerta de segurança", None,
+            "important_keep", None, None,
+        ),
+        (
+            "banco@cobranca.com", "Sua fatura a pagar", None,
+            "important_keep", "Finanças/Contas", "order_receipt",
+        ),
+        (
+            "hello@duolingo.com", "Your weekly progress", 2,
+            "archive_label", "Duolingo/Progresso", "duolingo",
+        ),
+        (
+            "Laurinha Lero <news@laurinha.com>", "Edição da semana", None,
+            "archive_label", "Newsletter", "laurinha",
+        ),
+        (
+            "loja@shop.com", "Código de rastreio BR123", None,
+            "archive_label", "Compras/Pedidos", "order_receipt",
+        ),
+        (
+            "loja@shop.com", "Fatura paga", None,
+            "archive_label", "Finanças/Contas", "order_receipt",
+        ),
+        (
+            "help@loja.com", "Ticket de suporte 4412", None,
+            "archive_label", "Suportes", None,
+        ),
+        (
+            "promo@loja.com", "Oferta da semana", 3,
+            "skip", None, "promo",
+        ),
+        (
+            "promo@loja.com", "Oferta da semana", 8,
+            "trash", None, "promo",
+        ),
+        (
+            "noreply@banco.com", "Seu código de verificação é 123", 9,
+            "trash", None, "verification",
+        ),
+        (
+            "LinkedIn <jobs@linkedin.com>", "Alerta de vagas", 10,
+            "trash", None, "job_alert",
+        ),
+        (
+            "Epic <store@epicgames.com>", "Jogo grátis na loja", 12,
+            "trash", None, "promo",
+        ),
+        (
+            "Duolingo <hello@duolingo.com>", "Don't lose your streak", 8,
+            "trash", None, "promo",
+        ),
+        (
+            "Duolingo <hello@duolingo.com>", "Upgrade to Super", 10,
+            "trash", None, "promo",
+        ),
+        (
+            "Duolingo <hello@duolingo.com>", "Don't lose your streak", 2,
+            "skip", None, None,
+        ),
+    ],
+)
+def test_m3_patterns_classify_representative_messages(
+    from_addr, subject, age_days, kind, label, category,
+):
+    action = classify(_pattern_msg(from_addr, subject, age_days), RULES)
+    assert action.kind == kind
+    assert action.label == label
+    assert action.category == category
+
+
 def test_display_name_does_not_hide_the_real_address():
     msg = EmailMessageView(
         id="4", thread_id="t4",

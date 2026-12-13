@@ -1,14 +1,156 @@
 # First matching rule wins. from_contains compares the parsed address
 # (case-insensitive). A value with @ must equal that address. A value
 # without @ is a substring of the address only. Display names are ignored.
-# match: any means from OR subject_regex. Body is never read.
+# match: any means from OR subject_regex. Default match is all (AND).
+# Body is never read.
+#
+# Unmatched mail stays skip (M2): left as-is, no label and no trash.
+# That includes personal mail and senders with no rule yet.
+# Age gates use days: min_age_days is inclusive (>=), max_age_days is
+# exclusive (<). Unknown age (no age_days and internal_date <= 0) does
+# not match a gated rule, so it falls through.
+# Only new label this file may name: Duolingo/Progresso.
+# Other labels already exist: Finanças/Contas, Suportes, Dev/GitHub,
+# Newsletter, Compras/Pedidos. OLX, Enjoei, and security stay unread
+# with no new label.
+
+# --- important_keep: stay unread in the inbox ---
+
+- from_contains: naoresponda@contabilizei.com.br
+  kind: important_keep
+  label: Finanças/Contas
+  reason: Nota Contabilizei
+  category: order_receipt
+
+- from_contains: support@duolingo.com
+  kind: important_keep
+  label: Suportes
+  reason: Duolingo Update
+  category: duolingo
+
+# Address substring, not the display name.
+- from_contains: olx.com
+  kind: important_keep
+  reason: Mensagem OLX
+
+- from_contains: enjoei.com
+  kind: important_keep
+  reason: Mensagem Enjoei
+
+# Conservative subject list (security / alertas only):
+#   alerta de segurança, security alert, login suspeito, atividade suspeita
+- subject_regex: '(?i)(alerta de seguran[cç]a|security alert|login suspeito|atividade suspeita)'
+  kind: important_keep
+  reason: Alerta de segurança
+
+# Bills still to pay. Do not use a bare "fatura" here — "fatura paga"
+# is archived below. List: vencimento, fatura a pagar, boleto em aberto,
+# conta a pagar, a vencer.
+- subject_regex: '(?i)(vencimento|fatura a pagar|boleto em aberto|conta a pagar|a vencer)'
+  kind: important_keep
+  label: Finanças/Contas
+  reason: Fatura a pagar
+  category: order_receipt
+
+# --- archive_label: label and archive, still unread ---
+
 - from_contains: noreply@github.com
   subject_regex: '(?i)\[GitHub\]'
   match: any
   kind: archive_label
   label: Dev/GitHub
   reason: GitHub notification
-- from_contains: naoresponda@contabilizei.com.br
-  kind: important_keep
+
+# Progress only. Streak and lesson reminders are not progress; old ones
+# are trashed further down. Both from and subject must match.
+- from_contains: hello@duolingo.com
+  subject_regex: '(?i)\b(progresso|progress|weekly report|relat[oó]rio semanal)\b'
+  kind: archive_label
+  label: Duolingo/Progresso
+  reason: Duolingo progress
+  category: duolingo
+
+# Address substring "laurinha" or the name in the subject.
+- from_contains: laurinha
+  subject_regex: '(?i)laurinha(\s+lero)?'
+  match: any
+  kind: archive_label
+  label: Newsletter
+  reason: Laurinha Lero
+  category: laurinha
+
+# Confirmations and tracking. List: pedido confirmado, confirmação de
+# pedido, confirmação de compra, order confirmed, código de rastreio,
+# rastreamento, tracking number.
+- subject_regex: '(?i)(pedido confirmado|confirma[cç][aã]o de (pedido|compra)|order confirmed|c[oó]digo de rastreio|rastreamento|tracking number)'
+  kind: archive_label
+  label: Compras/Pedidos
+  reason: Confirmação ou rastreio
+  category: order_receipt
+
+# Paid bills and receipts. List: fatura paga, pagamento confirmado,
+# pagamento recebido, recibo de pagamento, comprovante de pagamento.
+- subject_regex: '(?i)(fatura paga|pagamento confirmado|pagamento recebido|recibo de pagamento|comprovante de pagamento)'
+  kind: archive_label
   label: Finanças/Contas
-  reason: Nota Contabilizei
+  reason: Fatura paga
+  category: order_receipt
+
+# Support desks by subject, not a new label. List: ticket de suporte,
+# chamado de suporte, solicitação de suporte.
+- subject_regex: '(?i)(ticket de suporte|chamado de suporte|solicita[cç][aã]o de suporte)'
+  kind: archive_label
+  label: Suportes
+  reason: Suporte
+
+# --- skip: promotions younger than 7 days stay as-is ---
+# Keep this subject list in sync with the old-promo trash rule.
+# Day 7 does not match max_age_days, so it falls through to trash.
+
+- subject_regex: '(?i)\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+  max_age_days: 7
+  kind: skip
+  reason: Promoção recente
+  category: promo
+
+# --- trash: only after 7 days (min_age_days is inclusive) ---
+# Duolingo trash is category promo on purpose. category duolingo would
+# trip the mass-delete guard. Untagged Duolingo mail is not trashed.
+
+- subject_regex: '(?i)\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Promoção antiga
+  category: promo
+
+- subject_regex: '(?i)(c[oó]digo de verifica[cç][aã]o|verification code|c[oó]digo de acesso)'
+  min_age_days: 7
+  kind: trash
+  reason: Código de verificação antigo
+  category: verification
+
+- subject_regex: '(?i)(alerta de vagas|vagas de emprego|job alerts?|nova vaga)'
+  min_age_days: 7
+  kind: trash
+  reason: Alerta de vagas antigo
+  category: job_alert
+
+- subject_regex: '(?i)\b(jogos? gr[aá]tis|free games?)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Jogo grátis antigo
+  category: promo
+
+- from_contains: hello@duolingo.com
+  subject_regex: '(?i)\b(streak|sequ[eê]ncia|li[cç][aã]o|lesson)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Lembrete antigo Duolingo
+  category: promo
+
+- from_contains: hello@duolingo.com
+  subject_regex: '(?i)\b(upgrade|super duolingo|assine)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Marketing Duolingo antigo
+  category: promo
