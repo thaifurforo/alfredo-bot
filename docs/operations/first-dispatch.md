@@ -1,6 +1,6 @@
 # First GitHub Actions dispatch
 
-Replace `OWNER/REPO` with your fork.
+App repo (public): **`thaifurforo/alfredo-bot`**. Secrets stay on this repo. Private personal YAML lives in `alfredo-bot-config` via `PRIVATE_CONFIG_*`.
 
 ```text
 alfredo-doctor
@@ -8,12 +8,14 @@ alfredo-smoke
 alfredo-doctor --gh-secrets
 ```
 
-Enable Actions. Put secrets on the repo (Telegram, Google, Cloudflare, Drive id, optional `PRIVATE_CONFIG_*`).
+Enable Actions. Put secrets on **`thaifurforo/alfredo-bot`** (Telegram, Google, Cloudflare, Drive id, `EMAIL_SUMMARY_URL`, `FINANCAS_PANEL_URL`, optional `PRIVATE_CONFIG_*`).
 
 ```text
-gh workflow run email.yml --repo OWNER/REPO
-gh workflow run terapia.yml --repo OWNER/REPO
-gh workflow run financas.yml --repo OWNER/REPO
+gh workflow run email.yml --repo thaifurforo/alfredo-bot
+gh workflow run terapia.yml --repo thaifurforo/alfredo-bot
+gh workflow run financas.yml --repo thaifurforo/alfredo-bot
 ```
 
 Confirm Access on Pages URLs before sharing them.
+
+Forks: replace `thaifurforo/alfredo-bot` with your fork.

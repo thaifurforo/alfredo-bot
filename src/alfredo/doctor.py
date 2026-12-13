@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from alfredo.config_paths import resolve_config_file
+from alfredo.config_paths import config_root, resolve_config_file
 from alfredo.github_secrets import missing_secrets_report
 from alfredo.ollama_client import check_ollama
 from alfredo.smoke import run_smoke
@@ -19,6 +19,7 @@ def run_doctor(
     check_gh_secrets: bool = False,
 ) -> int:
     """Print setup checklist results. Exit 0 when required local env is present."""
+    config_root()  # loads repo .env into process env
     issues: list[str] = []
     notes: list[str] = []
 

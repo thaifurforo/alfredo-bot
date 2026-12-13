@@ -4,7 +4,7 @@ Mapa para agentes. Leia `.catalog/` antes de implementar. Não duplique decisõe
 
 ## Harness Config
 
-- Projeto: **Alfredo** (repo `alfredo-bot`)
+- Projeto: **Alfredo** (repo público `thaifurforo/alfredo-bot`)
 - Tracking: `local` → docs em `.milestones/`
 - Release: `none`
 - Hierarquia: epic > user-story > task

@@ -2,7 +2,7 @@
 
 **Alfredo** is a personal-ops butler. The name nods to **Alfred**, Batman’s butler: several quiet jobs (mail, invoices, money, exceptions) instead of one flashy chatbot.
 
-The GitHub repository is **`alfredo-bot`** — the code is a Telegram bot plus deterministic GitHub Actions. The product is the butler: Ollama stays on your PC; the cloud never calls a public LLM; panels sit behind Cloudflare Access.
+The GitHub repository is **[`thaifurforo/alfredo-bot`](https://github.com/thaifurforo/alfredo-bot)** (public) — Telegram bot plus deterministic GitHub Actions. Secrets and Actions live there; personal YAML stays in private `alfredo-bot-config`. The product is the butler: Ollama stays on your PC; the cloud never calls a public LLM; panels sit behind Cloudflare Access.
 
 ## Quickstart
 

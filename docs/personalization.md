@@ -44,11 +44,11 @@ Or copy YAML into `config/local/` (no env var).
 
 ## GitHub Actions
 
-Set repository secrets:
+Set repository secrets on the **public** app repo [`thaifurforo/alfredo-bot`](https://github.com/thaifurforo/alfredo-bot) (not on the private config repo):
 
-- `PRIVATE_CONFIG_REPO` — e.g. `OWNER/alfredo-bot-config`
+- `PRIVATE_CONFIG_REPO` — e.g. `thaifurforo/alfredo-bot-config`
 - `PRIVATE_CONFIG_PAT` — PAT (or fine-grained token) that can read that repo
 
 Job workflows check out the private repo into `private-config/` and set `ALFREDO_CONFIG_ROOT`. Without the PAT, jobs use `config/examples/` (fine for CI smoke; not your real numbers).
 
-Keep tokens (`TELEGRAM_*`, `GOOGLE_*`, `BRADESCARD_PDF_PASSWORD`, `CLOUDFLARE_*`, `DRIVE_TERAPIA_ROOT_ID`) as **GitHub secrets**, not in the config YAML.
+Keep tokens (`TELEGRAM_*`, `GOOGLE_*`, `BRADESCARD_PDF_PASSWORD`, `CLOUDFLARE_*`, `DRIVE_TERAPIA_ROOT_ID`, panel URLs) as **GitHub secrets on `alfredo-bot`**, not in the config YAML.

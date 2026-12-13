@@ -14,4 +14,4 @@ Create Access policies **before** the first public deploy. Example project names
 
 Wrangler example: `wrangler.toml` in the repo root (email summary). Duplicate the pattern for finances.
 
-Secrets used by workflows: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `FINANCAS_PANEL_URL`.
+Secrets used by workflows (set on public **`thaifurforo/alfredo-bot`**): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EMAIL_SUMMARY_URL`, `FINANCAS_PANEL_URL`.

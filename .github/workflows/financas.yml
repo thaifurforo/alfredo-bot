@@ -19,20 +19,23 @@ permissions:
 jobs:
   financas:
     runs-on: ubuntu-latest
+    env:
+      PRIVATE_CONFIG_PAT: ${{ secrets.PRIVATE_CONFIG_PAT }}
+      PRIVATE_CONFIG_REPO: ${{ secrets.PRIVATE_CONFIG_REPO }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Checkout private config
-        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        if: ${{ env.PRIVATE_CONFIG_PAT != '' }}
         uses: actions/checkout@v4
         with:
-          repository: ${{ secrets.PRIVATE_CONFIG_REPO }}
-          token: ${{ secrets.PRIVATE_CONFIG_PAT }}
+          repository: ${{ env.PRIVATE_CONFIG_REPO }}
+          token: ${{ env.PRIVATE_CONFIG_PAT }}
           path: private-config
 
       - name: Point Alfredo at private config
-        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        if: ${{ env.PRIVATE_CONFIG_PAT != '' }}
         run: echo "ALFREDO_CONFIG_ROOT=${GITHUB_WORKSPACE}/private-config" >> "$GITHUB_ENV"
 
       - name: Set up Python
