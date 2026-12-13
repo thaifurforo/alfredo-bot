@@ -1,7 +1,7 @@
 import io
 from pathlib import Path
 
-from thai_bot.bradescard import (
+from alfredo.bradescard import (
     BradescardPasswordError,
     extract_pdf_text,
     parse_bradescard_pdf,

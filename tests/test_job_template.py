@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "jobs" / "_template"))
 
 from run import run  # noqa: E402
-from thai_bot.jobs.base import JobContext
+from alfredo.jobs.base import JobContext
 
 
 def test_template_run_echo():

@@ -1,17 +1,18 @@
 from pathlib import Path
 
-from thai_bot.financas_config import load_financas_config
+from alfredo.financas_config import load_financas_config
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_load_financas_config_salary_and_fixed():
-    cfg = load_financas_config(ROOT / "config" / "financas.yaml")
+    cfg = load_financas_config(ROOT / "config" / "examples" / "financas.yaml")
     assert cfg.income.salary_liquido == 8000.0
     names = [e.name for e in cfg.fixed_expenses]
-    assert "psicologa" in names
-    assert "5607" in cfg.marcos.split_card_last4
-    assert "thaicos" in cfg.marcos.split_card_tags
+    assert "therapy" in names
+    assert "0000" in cfg.partner.split_card_last4
+    assert "shared-card" in cfg.partner.split_card_tags
+    assert cfg.partner.name == "Partner"
     assert cfg.nubank.lookback_days == 45
     assert "ifood" in cfg.split_patterns
 
@@ -24,7 +25,7 @@ def test_load_financas_config_legacy_ignore_key(tmp_path: Path):
         encoding="utf-8",
     )
     cfg = load_financas_config(path)
-    assert cfg.marcos.split_card_last4 == ["9999"]
+    assert cfg.partner.split_card_last4 == ["9999"]
 
 
 def test_load_financas_config_requires_salary(tmp_path: Path):

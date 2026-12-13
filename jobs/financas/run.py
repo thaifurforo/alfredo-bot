@@ -8,18 +8,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from thai_bot.financas_config import load_financas_config
-from thai_bot.financas_panel import build_month_snapshot, month_bounds_today, write_panel
-from thai_bot.financas_sources import collect_financas_transactions, load_splitwise_expenses
-from thai_bot.gmail_client import (
+from alfredo.financas_config import load_financas_config
+from alfredo.financas_panel import build_month_snapshot, month_bounds_today, write_panel
+from alfredo.financas_sources import collect_financas_transactions, load_splitwise_expenses
+from alfredo.gmail_client import (
     build_gmail_service,
     find_first_pdf_attachment,
     get_message_body_html,
     search_messages,
 )
-from thai_bot.job_exceptions import persist_job_exceptions
-from thai_bot.jobs.base import JobContext, JobResult
-from thai_bot.splitwise_import import apply_splitwise_dedupe
+from alfredo.job_exceptions import persist_job_exceptions
+from alfredo.jobs.base import JobContext, JobResult
+from alfredo.splitwise_import import apply_splitwise_dedupe
 
 # Hard guard: this job is Gmail readonly — never archive/trash/label/send/mark-read.
 
@@ -130,7 +130,7 @@ def run(ctx: JobContext) -> JobResult:
     n_duvidas = len(snapshot.get("duvidas") or [])
     n_gastos = len(snapshot.get("gastos") or [])
     sources = ",".join(snapshot.get("sources") or []) or "none"
-    a_receber = snapshot.get("a_receber_marcos", 0)
+    a_receber = snapshot.get("a_receber_partner", 0)
     summary = (
         f"financas {mode} {month:02d}/{year}: "
         f"{n_gastos} gastos · fontes {sources} · "

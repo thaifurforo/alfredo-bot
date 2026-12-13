@@ -1,7 +1,7 @@
 import pytest
 
-from thai_bot.exception_review import parse_suggestion, review_prompt, suggest_rule
-from thai_bot.exceptions_queue import ExceptionItem
+from alfredo.exception_review import parse_suggestion, review_prompt, suggest_rule
+from alfredo.exceptions_queue import ExceptionItem
 
 
 def test_review_prompt_includes_job_and_kind():

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
-from thai_bot.email_rules import EmailMessageView
-from thai_bot.gmail_client import (
+from alfredo.email_rules import EmailMessageView
+from alfredo.gmail_client import (
     list_inbox,
     list_unread_inbox,
     message_dict_to_view,
@@ -18,7 +18,7 @@ class _FrozenDateTime(datetime):
 
 
 def _freeze_age_clock(monkeypatch) -> None:
-    monkeypatch.setattr("thai_bot.email_rules.datetime", _FrozenDateTime)
+    monkeypatch.setattr("alfredo.email_rules.datetime", _FrozenDateTime)
 
 UNREAD_MESSAGE = {
     "id": "18c0abc",
@@ -127,7 +127,7 @@ def test_list_unread_inbox_follows_next_page_token():
 
 
 def test_list_unread_inbox_stops_at_safety_ceiling(monkeypatch):
-    monkeypatch.setattr("thai_bot.gmail_client.MAX_UNREAD_MESSAGES", 2)
+    monkeypatch.setattr("alfredo.gmail_client.MAX_UNREAD_MESSAGES", 2)
     bodies = {key: _meta(key, f"t{key}", f"{key}@b.co") for key in ("a", "b", "c")}
     pages = [{
         "messages": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
@@ -237,7 +237,7 @@ def test_message_dict_to_view_defaults_missing_fields():
         internal_date=0,
     )
 
-from thai_bot.gmail_client import extract_notaprint_urls
+from alfredo.gmail_client import extract_notaprint_urls
 
 
 def test_extract_notaprint_urls_from_href_and_plain():

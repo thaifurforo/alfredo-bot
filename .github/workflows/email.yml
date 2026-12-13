@@ -18,6 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_CONFIG_REPO }}
+          token: ${{ secrets.PRIVATE_CONFIG_PAT }}
+          path: private-config
+
+      - name: Point Alfredo at private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        run: echo "ALFREDO_CONFIG_ROOT=${GITHUB_WORKSPACE}/private-config" >> "$GITHUB_ENV"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -51,7 +63,7 @@ jobs:
               raise SystemExit("jobs/email/run.py")
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
-          from thai_bot.jobs.base import JobContext
+          from alfredo.jobs.base import JobContext
 
           # jobs/email/run.py as a script is dry-run. The scheduled job applies labels.
           result = module.run(JobContext(dry_run=False, config={}))
@@ -95,7 +107,7 @@ jobs:
             echo "::warning::Skipping Cloudflare Pages deploy; CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set."
             exit 0
           fi
-          npx --yes wrangler@4.173.1 pages deploy sites/email-summary --project-name=thai-bot-email-summary
+          npx --yes wrangler@4.173.1 pages deploy sites/email-summary --project-name=alfredo-email-summary
 
       - name: Notify Telegram
         env:
@@ -107,7 +119,7 @@ jobs:
           import os
           from pathlib import Path
 
-          from thai_bot.notify import send_telegram_message
+          from alfredo.notify import send_telegram_message
 
           line = (
               Path(os.environ["RUNNER_TEMP"]) / "email-summary-line.txt"
@@ -131,7 +143,7 @@ jobs:
           python <<'PY'
           import os
 
-          from thai_bot.notify import send_telegram_message
+          from alfredo.notify import send_telegram_message
 
           send_telegram_message(
               os.environ["TELEGRAM_BOT_TOKEN"],

@@ -8,14 +8,14 @@ from googleapiclient.errors import HttpError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from thai_bot.email_rules import classify, is_trash_forbidden, load_rules
-from thai_bot.email_summary import (
+from alfredo.email_rules import classify, is_trash_forbidden, load_rules
+from alfredo.email_summary import (
     append_important,
     load_state,
     refresh_item_statuses,
     write_summary,
 )
-from thai_bot.gmail_client import (
+from alfredo.gmail_client import (
     apply_label,
     archive_message,
     build_gmail_service,
@@ -24,7 +24,7 @@ from thai_bot.gmail_client import (
     list_unread_inbox,
     trash_message as trash_gmail_message,
 )
-from thai_bot.jobs.base import JobContext, JobResult
+from alfredo.jobs.base import JobContext, JobResult
 
 # Hard guard: never mark messages as read and never send or reply.
 # Archiving only drops INBOX via archive_message; the UNREAD label stays.

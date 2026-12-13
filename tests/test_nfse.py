@@ -1,4 +1,4 @@
-from thai_bot.nfse import (
+from alfredo.nfse import (
     parse_atendimento_competencias,
     session_count_from_amount,
     to_pdf_url,

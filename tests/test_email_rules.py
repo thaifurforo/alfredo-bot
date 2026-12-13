@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from thai_bot.email_rules import (
+from alfredo.email_rules import (
     EmailMessageView,
     RuleAction,
     classify,
@@ -27,7 +27,7 @@ def test_github_archives():
 def test_contabilizei_important():
     msg = EmailMessageView(
         id="2", thread_id="t2", from_addr="naoresponda@contabilizei.com.br",
-        subject="Thainara, aqui está sua nota", snippet="", label_ids=[], internal_date=0,
+        subject="Example, aqui está sua nota", snippet="", label_ids=[], internal_date=0,
     )
     action = classify(msg, RULES)
     assert action.kind == "important_keep"

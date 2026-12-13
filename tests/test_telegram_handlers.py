@@ -7,10 +7,10 @@ import pytest
 from telegram import Chat, Message, MessageEntity, Update, User
 from telegram.ext import MessageHandler
 
-from thai_bot.config import Settings
-from thai_bot.jobs.base import JobResult
-from thai_bot.exceptions_queue import write_exception
-from thai_bot.telegram_app import (
+from alfredo.config import Settings
+from alfredo.jobs.base import JobResult
+from alfredo.exceptions_queue import write_exception
+from alfredo.telegram_app import (
     OLLAMA_GENERATE_ERROR,
     TELEGRAM_CHAT_ID_REQUIRED,
     build_application,
@@ -81,8 +81,8 @@ async def test_review_exception_reply_with_fake_ollama(tmp_path, monkeypatch):
     async def fake_generate(base_url, model, prompt):
         return "Ok.\n```yaml\nsplit_patterns:\n  - x\n```\nPronto."
 
-    monkeypatch.setattr("thai_bot.telegram_app.check_ollama", ok_check)
-    monkeypatch.setattr("thai_bot.telegram_app.generate", fake_generate)
+    monkeypatch.setattr("alfredo.telegram_app.check_ollama", ok_check)
+    monkeypatch.setattr("alfredo.telegram_app.generate", fake_generate)
     settings = Settings(
         telegram_bot_token="token",
         ollama_base_url="http://127.0.0.1:11434",
@@ -102,7 +102,7 @@ async def test_ollama_reply_on_generate_http_error(monkeypatch):
     async def raise_status(*_args, **_kwargs):
         raise httpx.HTTPStatusError("model missing", request=request, response=response)
 
-    monkeypatch.setattr("thai_bot.telegram_app.generate", raise_status)
+    monkeypatch.setattr("alfredo.telegram_app.generate", raise_status)
     settings = Settings(
         telegram_bot_token="token",
         ollama_base_url="http://127.0.0.1:11434",
@@ -132,7 +132,7 @@ def test_email_reply_dry_run_when_google_token_present(monkeypatch):
         seen["dry_run"] = ctx.dry_run
         return JobResult(ok=True, summary="email: 1 importantes, 0 arquivados, 2 ignorados")
 
-    monkeypatch.setattr("thai_bot.telegram_app._email_run", fake_run)
+    monkeypatch.setattr("alfredo.telegram_app._email_run", fake_run)
     assert email_reply() == "dry-run: email: 1 importantes, 0 arquivados, 2 ignorados"
     assert seen["dry_run"] is True
 
@@ -141,7 +141,7 @@ def test_email_reply_accepts_google_token_file(monkeypatch):
     monkeypatch.delenv("GOOGLE_TOKEN_JSON", raising=False)
     monkeypatch.setenv("GOOGLE_TOKEN_FILE", "token.json")
     monkeypatch.setattr(
-        "thai_bot.telegram_app._email_run",
+        "alfredo.telegram_app._email_run",
         lambda ctx: JobResult(ok=True, summary="email: 0 importantes, 0 arquivados, 0 ignorados"),
     )
     assert email_reply().startswith("dry-run:")
@@ -151,7 +151,7 @@ def test_email_reply_wraps_unsuccessful_job_in_portuguese(monkeypatch):
     monkeypatch.setenv("GOOGLE_TOKEN_FILE", "token.json")
     monkeypatch.delenv("GOOGLE_TOKEN_JSON", raising=False)
     monkeypatch.setattr(
-        "thai_bot.telegram_app._email_run",
+        "alfredo.telegram_app._email_run",
         lambda ctx: JobResult(ok=False, summary="token inválido"),
     )
     text = email_reply()
@@ -166,7 +166,7 @@ def test_email_reply_reports_job_failure_in_portuguese(monkeypatch):
     def boom(_ctx):
         raise RuntimeError("gmail down")
 
-    monkeypatch.setattr("thai_bot.telegram_app._email_run", boom)
+    monkeypatch.setattr("alfredo.telegram_app._email_run", boom)
     text = email_reply()
     assert "resumo de email" in text.lower()
     assert "gmail down" not in text
@@ -203,10 +203,10 @@ async def test_commands_ignore_other_chats_when_telegram_chat_id_is_set(monkeypa
     async def ollama_called(*_args, **_kwargs):
         raise AssertionError("ollama should not run for another chat")
 
-    monkeypatch.setattr("thai_bot.telegram_app.check_ollama", ollama_called)
+    monkeypatch.setattr("alfredo.telegram_app.check_ollama", ollama_called)
     called = {}
     monkeypatch.setattr(
-        "thai_bot.telegram_app.email_reply",
+        "alfredo.telegram_app.email_reply",
         lambda: called.setdefault("email", True),
     )
     context = _context("99")
@@ -245,7 +245,7 @@ async def test_commands_allow_any_chat_when_telegram_chat_id_unset():
 def test_email_job_loaded_from_jobs_path():
     import inspect
 
-    import thai_bot.telegram_app as app
+    import alfredo.telegram_app as app
 
     source = inspect.getfile(app._email_run).replace("\\", "/")
     assert source.endswith("jobs/email/run.py")
@@ -410,7 +410,7 @@ async def test_archive_with_token_builds_live_gmail(tmp_path, monkeypatch):
     def live():
         return gmail
 
-    monkeypatch.setattr("thai_bot.telegram_app._live_gmail", live)
+    monkeypatch.setattr("alfredo.telegram_app._live_gmail", live)
     message = _Message(7, text="arquiva 2")
     await handle_message(
         _update(7, message),

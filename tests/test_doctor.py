@@ -1,5 +1,5 @@
-from thai_bot.doctor import run_doctor
-from thai_bot.github_secrets import missing_secrets_report
+from alfredo.doctor import run_doctor
+from alfredo.github_secrets import missing_secrets_report
 
 
 def test_doctor_missing_token(monkeypatch):
@@ -17,7 +17,7 @@ def test_doctor_ok_with_token(monkeypatch):
 
 def test_missing_secrets_report_mock(monkeypatch):
     monkeypatch.setattr(
-        "thai_bot.github_secrets.list_github_secret_names",
+        "alfredo.github_secrets.list_github_secret_names",
         lambda: {"GOOGLE_TOKEN_JSON", "TELEGRAM_BOT_TOKEN"},
     )
     missing_req, missing_opt, err = missing_secrets_report()
@@ -29,7 +29,7 @@ def test_missing_secrets_report_mock(monkeypatch):
 def test_doctor_gh_secrets_flags_missing(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "x")
     monkeypatch.setattr(
-        "thai_bot.github_secrets.list_github_secret_names",
+        "alfredo.github_secrets.list_github_secret_names",
         lambda: set(),
     )
     code = run_doctor(check_ollama_live=False, check_gh_secrets=True)

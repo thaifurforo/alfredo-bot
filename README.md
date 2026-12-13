@@ -1,43 +1,32 @@
-# thai-bot
+# Alfredo
 
-Assistente pessoal local (Ollama) + jobs determinísticos na nuvem (Gmail, Drive, painéis em Cloudflare Access).
+**Alfredo** is a personal-ops butler. The name nods to **Alfred**, Batman’s butler: several quiet jobs (mail, invoices, money, exceptions) instead of one flashy chatbot.
 
-**MVP (M1–M7):** código completo — [colocar em operação](docs/setup-mvp-operacao.md). Especificação: [docs/superpowers/specs/2026-03-12-thai-bot-design.md](docs/superpowers/specs/2026-03-12-thai-bot-design.md).
+The GitHub repository is **`alfredo-bot`** — the code is a Telegram bot plus deterministic GitHub Actions. The product is the butler: Ollama stays on your PC; the cloud never calls a public LLM; panels sit behind Cloudflare Access.
 
-## Setup (M1)
+## Quickstart
 
 1. Python 3.12+
-2. `python -m venv .venv` e ative o venv
+2. `python -m venv .venv` and activate it
 3. `pip install -e ".[dev]"`
-4. Copie `.env.example` → `.env` e preencha `TELEGRAM_BOT_TOKEN`
-5. Instale [Ollama](https://ollama.com), puxe um modelo (`ollama pull llama3.2`)
-6. `thai-bot-doctor` — checagem do ambiente
-7. `python -m thai_bot`
+4. Copy `.env.example` → `.env` (`TELEGRAM_BOT_TOKEN`, `ALFREDO_CONFIG_ROOT`)
+5. Install [Ollama](https://ollama.com) and pull a model
+6. `alfredo-doctor`
+7. `python -m alfredo`
 
-## Setup (M2)
+Fixture jobs: `alfredo-smoke`. Tests: `pytest tests/ -q`.
 
-Gmail OAuth, o workflow diário, e Cloudflare Access: [docs/setup-m2-gmail-cloudflare.md](docs/setup-m2-gmail-cloudflare.md). GitHub Pages não é usado.
+## Use it for yourself
 
-## Comandos (M3)
+Do not commit salaries, names, or OAuth tokens here. Copy [`config/examples/`](config/examples/) into a **private** repo (`alfredo-bot-config`) or `config/local/` and set `ALFREDO_CONFIG_ROOT`. Full contract: [docs/personalization.md](docs/personalization.md).
 
-`/email` continua dry-run. No chat: `concluí`, `arquiva` e `apaga` com os números do resumo. Detalhe em [jobs/email/README.md](jobs/email/README.md).
+Operations (Gmail, Access, jobs): [docs/README.md](docs/README.md).
 
-## Setup (M4)
+## Map
 
-NFS-e terapia → Google Drive: [docs/setup-m4-terapia-drive.md](docs/setup-m4-terapia-drive.md).
-
-## Setup (M5)
-
-Painel finanças + fonte Nubank: [docs/setup-m5-financas.md](docs/setup-m5-financas.md).
-
-## Setup (M6)
-
-Itaú, Bradescard, Mercado Pago, Splitwise + crons: [docs/setup-m6-financas-sources.md](docs/setup-m6-financas-sources.md).
-
-## Setup (M7)
-
-Fila de exceções + revisão Ollama + skill de novos jobs: [docs/setup-m7-exceptions.md](docs/setup-m7-exceptions.md).
-
-## Operação (checklist único)
-
-Ordem de secrets, Access, dispatch e critérios de sucesso: [docs/setup-mvp-operacao.md](docs/setup-mvp-operacao.md). Comandos `gh`: [docs/runbook-primeiro-dispatch.md](docs/runbook-primeiro-dispatch.md).
+| | |
+|--|--|
+| What / why | [.milestones/mvp/prd.md](.milestones/mvp/prd.md) |
+| How it is built | [.catalog/architecture.md](.catalog/architecture.md) |
+| Agents | [AGENTS.md](AGENTS.md) |
+| Contribute | [docs/contributing.md](docs/contributing.md) |

@@ -1,4 +1,4 @@
-from thai_bot.smoke import run_smoke
+from alfredo.smoke import run_smoke
 
 
 def test_run_smoke_returns_zero():

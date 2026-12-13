@@ -1,9 +1,9 @@
 import importlib.util
 from pathlib import Path
 
-from thai_bot.drive_client import FakeDrive
-from thai_bot.email_rules import EmailMessageView
-from thai_bot.jobs.base import JobContext
+from alfredo.drive_client import FakeDrive
+from alfredo.email_rules import EmailMessageView
+from alfredo.jobs.base import JobContext
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +39,7 @@ def _msg(mid: str) -> EmailMessageView:
         id=mid,
         thread_id=f"t-{mid}",
         from_addr="naoresponda@contabilizei.com.br",
-        subject="Thainara, aqui está sua nota fiscal eletrônica.",
+        subject="Example, aqui está sua nota fiscal eletrônica.",
         snippet="",
         label_ids=[],
         internal_date=0,
@@ -77,8 +77,8 @@ def test_terapia_uploads_pdf_for_each_competencia_month():
     assert "2 salvos" in result.summary
     oct_folder = drive.ensure_folder(drive.ensure_folder("root", "2025"), "10")
     nov_folder = drive.ensure_folder(drive.ensure_folder("root", "2025"), "11")
-    assert drive.file_exists(oct_folder, "Thainara 2025-10.pdf")
-    assert drive.file_exists(nov_folder, "Thainara 2025-11.pdf")
+    assert drive.file_exists(oct_folder, "Example 2025-10.pdf")
+    assert drive.file_exists(nov_folder, "Example 2025-11.pdf")
 
 
 def test_terapia_skips_existing_file():
@@ -89,7 +89,7 @@ def test_terapia_skips_existing_file():
     pdf_text = b"Datas dos atendimentos: 05/11/2025\nValor R$ 150,00\n"
     drive = FakeDrive(root_id="root")
     folder = drive.ensure_folder(drive.ensure_folder("root", "2025"), "11")
-    drive.upload_bytes(folder, "Thainara 2025-11.pdf", b"old", "application/pdf")
+    drive.upload_bytes(folder, "Example 2025-11.pdf", b"old", "application/pdf")
     gmail = FakeGmail([(_msg("m2"), body)])
 
     result = run(
@@ -105,4 +105,4 @@ def test_terapia_skips_existing_file():
         )
     )
     assert "1 pulados" in result.summary
-    assert drive.file_bytes(folder, "Thainara 2025-11.pdf") == b"old"
+    assert drive.file_bytes(folder, "Example 2025-11.pdf") == b"old"
