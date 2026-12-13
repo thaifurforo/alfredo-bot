@@ -15,3 +15,9 @@ data/*
 data/email/*
 !data/email/.gitkeep
 !data/email/summary_state.json
+!data/financas/
+data/financas/*
+!data/financas/state.json
+!data/financas/exceptions/
+data/financas/exceptions/*
+!data/financas/exceptions/.gitkeep
