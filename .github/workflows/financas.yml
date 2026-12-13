@@ -1,0 +1,130 @@
+name: financas
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 12:00 UTC ≈ 09:00 America/Sao_Paulo (BRT, UTC−3). Brazil has not used DST since 2019.
+    - cron: "0 12 1 * *"
+
+permissions:
+  contents: write
+
+jobs:
+  financas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: pip install -e .
+
+      - name: Write Google token file
+        env:
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+        run: |
+          token_path="$RUNNER_TEMP/google-token.json"
+          umask 077
+          printf '%s' "$GOOGLE_TOKEN_JSON" > "$token_path"
+
+      - name: Run financas job
+        id: job
+        env:
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+          GOOGLE_TOKEN_FILE: ${{ runner.temp }}/google-token.json
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          python <<'PY'
+          import importlib.util
+          import os
+          from pathlib import Path
+
+          spec = importlib.util.spec_from_file_location(
+              "financas_job_run", Path("jobs/financas/run.py")
+          )
+          if spec is None or spec.loader is None:
+              raise SystemExit("jobs/financas/run.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          from thai_bot.jobs.base import JobContext
+
+          result = module.run(JobContext(dry_run=False, config={}))
+          print(result.summary)
+          out = Path(os.environ["RUNNER_TEMP"]) / "financas-summary-line.txt"
+          out.write_text(result.summary.strip() + "\n", encoding="utf-8")
+          if not result.ok:
+              raise SystemExit(result.summary)
+          PY
+
+      - name: Commit panel state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/financas/state.json sites/financas/index.html data/financas/exceptions || true
+          if git diff --cached --quiet; then
+            echo "No changes to financas panel or state."
+            exit 0
+          fi
+          git commit -m "chore: update financas panel state"
+          git push
+
+      - name: Deploy Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "::warning::Skipping Cloudflare Pages deploy; CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set."
+            exit 0
+          fi
+          npx --yes wrangler@4.173.1 pages deploy sites/financas --project-name=thai-bot-financas
+
+      - name: Notify Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FINANCAS_PANEL_URL: ${{ secrets.FINANCAS_PANEL_URL }}
+        run: |
+          python <<'PY'
+          import os
+          from pathlib import Path
+          from thai_bot.notify import send_telegram_message
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat:
+              raise SystemExit(0)
+          line = (
+              Path(os.environ["RUNNER_TEMP"]) / "financas-summary-line.txt"
+          ).read_text(encoding="utf-8").strip()
+          url = os.environ.get("FINANCAS_PANEL_URL", "").strip()
+          text = f"{line} {url}".strip() if url else line
+          send_telegram_message(token, chat, text)
+          PY
+
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python <<'PY'
+          import os
+          from thai_bot.notify import send_telegram_message
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat:
+              raise SystemExit(0)
+          send_telegram_message(
+              token,
+              chat,
+              "financas: falha no job. Confira o Actions (sem detalhes sensíveis).",
+          )
+          PY
