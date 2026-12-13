@@ -18,3 +18,11 @@ def test_load_settings_ok(monkeypatch):
     assert s.telegram_bot_token == "123:abc"
     assert s.ollama_base_url == "http://127.0.0.1:11434"
     assert s.ollama_model == "llama3.2"
+
+
+def test_load_settings_optional_telegram_chat_id(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "   ")
+    assert load_settings().telegram_chat_id is None
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "  99  ")
+    assert load_settings().telegram_chat_id == "99"
