@@ -12,3 +12,7 @@ Ver docs/superpowers/specs/2026-03-12-thai-bot-design.md
 4. Copie `.env.example` → `.env` e preencha `TELEGRAM_BOT_TOKEN`
 5. Instale [Ollama](https://ollama.com), puxe um modelo (`ollama pull llama3.2`)
 6. `python -m thai_bot`
+
+## Setup (M2)
+
+Gmail OAuth, o workflow diário, e Cloudflare Access: [docs/setup-m2-gmail-cloudflare.md](docs/setup-m2-gmail-cloudflare.md). GitHub Pages não é usado.
