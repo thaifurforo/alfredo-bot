@@ -1,13 +1,23 @@
-import sys
+import importlib.util
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "jobs" / "terapia"))
-
-from run import run  # noqa: E402
 from thai_bot.drive_client import FakeDrive
 from thai_bot.email_rules import EmailMessageView
 from thai_bot.jobs.base import JobContext
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_terapia_run():
+    path = ROOT / "jobs" / "terapia" / "run.py"
+    spec = importlib.util.spec_from_file_location("terapia_job_run_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.run
+
+
+run = _load_terapia_run()
 
 
 class FakeGmail:
