@@ -1,0 +1,7 @@
+from_addr: naoresponda@contabilizei.com.br
+subject_hint: nota fiscal eletrônica
+lookback_days: 60
+session_price_reais: 150.0
+pdf_filename: "Thainara {year:04d}-{month:02d}.pdf"
+# Comprovante auto-match is deferred past M4; drop files manually if needed.
+comprovante_match: deferred
