@@ -1,4 +1,109 @@
 {
-  "next_id": 1,
-  "items": []
+  "next_id": 9,
+  "items": [
+    {
+      "id": 1,
+      "thread_id": "1a271610aa114222",
+      "message_id": "1a271610aa114222",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança para thaifurforo@gmail.com",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a271610aa114222",
+      "category": null
+    },
+    {
+      "id": 2,
+      "thread_id": "1a27161053f38639",
+      "message_id": "1a27161053f38639",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a27161053f38639",
+      "category": null
+    },
+    {
+      "id": 3,
+      "thread_id": "1a234a39e08c819e",
+      "message_id": "1a234a39e08c819e",
+      "from_addr": "Duolingo Update <support@duolingo.com>",
+      "subject": "Thank you for submitting a Duolingo report — Congelamento de divisão pago e não feito",
+      "reason": "Duolingo Update",
+      "suggested_action": "manter",
+      "suggested_label": "Suportes",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a234a39e08c819e",
+      "category": "duolingo"
+    },
+    {
+      "id": 4,
+      "thread_id": "1a22f6d5448a9474",
+      "message_id": "1a22f6d5448a9474",
+      "from_addr": "Minha Vero <boletos@minhavero.com.br>",
+      "subject": "1 dia antes vencimento",
+      "reason": "Fatura a pagar",
+      "suggested_action": "manter",
+      "suggested_label": "Finanças/Contas",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a22f6d5448a9474",
+      "category": "order_receipt"
+    },
+    {
+      "id": 5,
+      "thread_id": "1a22edd238878b39",
+      "message_id": "1a22edd238878b39",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança para thaifurforo@gmail.com",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a22edd238878b39",
+      "category": null
+    },
+    {
+      "id": 6,
+      "thread_id": "1a22edd1d9103c11",
+      "message_id": "1a22edd1d9103c11",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a22edd1d9103c11",
+      "category": null
+    },
+    {
+      "id": 7,
+      "thread_id": "1a22ab451628c20c",
+      "message_id": "1a22ab451628c20c",
+      "from_addr": "Minha Vero <boletos@minhavero.com.br>",
+      "subject": "1 dia antes vencimento",
+      "reason": "Fatura a pagar",
+      "suggested_action": "manter",
+      "suggested_label": "Finanças/Contas",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a22ab451628c20c",
+      "category": "order_receipt"
+    },
+    {
+      "id": 8,
+      "thread_id": "1a1e9c4c2d0b78bc",
+      "message_id": "1a1e9c4c2d0b78bc",
+      "from_addr": "Enjoei <no-reply@mail.enjoei.com.br>",
+      "subject": "Mudanças importantes pra quem vende 📌",
+      "reason": "Mensagem Enjoei",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a1e9c4c2d0b78bc",
+      "category": null
+    }
+  ]
 }
