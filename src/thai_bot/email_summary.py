@@ -21,6 +21,7 @@ class SummaryItem:
     suggested_label: str
     status: str
     gmail_url: str
+    category: str | None = None
 
 
 def gmail_mobile_url(thread_id: str) -> str:
@@ -46,9 +47,11 @@ def append_important(
     subject: str,
     reason: str,
     label: str,
+    category: str | None = None,
 ) -> SummaryItem:
     item_id = int(state["next_id"])
     state["next_id"] = item_id + 1
+    stored_category = (category or "").strip() or None
     item = SummaryItem(
         id=item_id,
         thread_id=thread_id,
@@ -60,6 +63,7 @@ def append_important(
         suggested_label=label,
         status="em aberto",
         gmail_url=gmail_mobile_url(thread_id),
+        category=stored_category,
     )
     state["items"].append(asdict(item))
     return item

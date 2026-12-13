@@ -186,6 +186,8 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     assert [item["message_id"] for item in state["items"]] == ["c1", "c2"]
     assert state["next_id"] == 3
     assert state["items"][0]["reason"] == "Nota Contabilizei"
+    assert state["items"][0]["category"] == "order_receipt"
+    assert state["items"][1]["category"] == "order_receipt"
     assert state["items"][0]["suggested_label"] == "Finanças/Contas"
     assert state["items"][0]["suggested_action"] == "manter"
     assert state["items"][0]["status"] == "em aberto"
@@ -423,6 +425,22 @@ def test_uses_gmail_client_when_no_fake_injected(monkeypatch, tmp_path):
     ]
     state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
     assert state["items"] == []
+
+
+@pytest.mark.parametrize("subject", [
+    "Cupom fiscal",
+    "Boleto com desconto",
+    "Oferta de renegociação",
+    "Desconto na anuidade",
+])
+def test_fiscal_bill_and_debt_subjects_are_not_trashed(tmp_path, subject):
+    msg = _view("b1", "tb1", "promo@loja.com", subject, age_days=40)
+    gmail = FakeGmail([msg])
+
+    result, _state, _html = _run(tmp_path, gmail)
+
+    assert result.summary == "email: 0 importantes, 0 arquivados, 0 lixeira, 1 ignorados"
+    assert ("trash_message", "b1") not in gmail.events
 
 
 def test_old_unread_promo_is_trashed_and_counted(tmp_path):

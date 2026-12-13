@@ -136,6 +136,7 @@ def run(ctx: JobContext) -> JobResult:
                         subject=msg.subject,
                         reason=action.reason,
                         label=action.label or "",
+                        category=action.category,
                     )
             return
         if action.kind == "archive_label":

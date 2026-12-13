@@ -39,3 +39,7 @@ Rules:
 - `apaga 3` — trash when the hard guard allows it. Status `apagado`.
 
 `arquiva` and `apaga` need `GOOGLE_TOKEN_JSON` or `GOOGLE_TOKEN_FILE`. `concluí` rewrites the summary without a token. A message can mix verbs (`arquiva 2 e 5, apaga 3`).
+
+`concluí` writes `sites/email-summary/index.html` and `data/email/summary_state.json` on the machine that runs the bot. Cloudflare Pages does not see that write. The hosted page updates on the next GitHub Actions email run, which deploys `sites/email-summary`, unless you redeploy that folder yourself. Telegram does not deploy.
+
+`TELEGRAM_CHAT_ID` chooses the only chat the bot accepts. Leaving it unset is insecure: every chat is accepted. `arquiva` and `apaga` are refused until it is set. `concluí` still updates the local summary.

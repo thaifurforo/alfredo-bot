@@ -134,6 +134,51 @@ def test_apply_mentions_unknown_ids_and_keeps_known_ones():
     assert not any(event[0] == "trash_message" for event in gmail.events)
 
 
+def test_apply_trash_respects_persisted_category_without_subject_keywords():
+    state = _state(
+        _item(3, subject="Oferta da loja", message_id="m3", category="order_receipt"),
+        _item(4, subject="Oferta da loja", message_id="m4", category="promo"),
+    )
+    gmail = FakeGmail([])
+    reply = apply_commands(
+        parse_email_commands("apaga 3 e 4"),
+        state=state,
+        gmail=gmail,
+    )
+    assert reply == "apagado: 4; não apaguei 3 (protegido)"
+    assert gmail.events == [("trash_message", "m4")]
+    statuses = {item["id"]: item["status"] for item in state["items"]}
+    assert statuses == {3: "em aberto", 4: "apagado"}
+
+
+def test_apply_trash_refuses_contabilizei_and_vencimento_without_category():
+    state = _state(
+        _item(
+            1,
+            from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
+            subject="Sua nota",
+            message_id="m1",
+        ),
+        _item(2, subject="Aviso de vencimento", message_id="m2"),
+        _item(3, subject="Fatura do cartão", message_id="m3"),
+        _item(4, subject="Oferta da loja", message_id="m4"),
+    )
+    gmail = FakeGmail([])
+    reply = apply_commands(
+        parse_email_commands("apaga 1, 2, 3 e 4"),
+        state=state,
+        gmail=gmail,
+    )
+    assert reply == "apagado: 4; não apaguei 1, 2, 3 (protegido)"
+    assert gmail.events == [("trash_message", "m4")]
+    assert [item["status"] for item in state["items"]] == [
+        "em aberto",
+        "em aberto",
+        "em aberto",
+        "apagado",
+    ]
+
+
 def test_apply_dry_run_does_not_mutate_gmail_or_status():
     state = _state(_item(2, suggested_label="Dev/GitHub"))
     gmail = FakeGmail([])

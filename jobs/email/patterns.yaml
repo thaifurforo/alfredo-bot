@@ -106,8 +106,10 @@
 # --- skip: promotions younger than 7 days stay as-is ---
 # Keep this subject list in sync with the old-promo trash rule.
 # Day 7 does not match max_age_days, so it falls through to trash.
+# Not a promotion when the subject also has a bill or tax document:
+# fiscal, nfc-e, boleto, fatura, imposto, vencimento, nfe / nf-e, nota fiscal.
 
-- subject_regex: '(?i)\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+- subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
   max_age_days: 7
   kind: skip
   reason: Promoção recente
@@ -116,8 +118,9 @@
 # --- trash: only after 7 days (min_age_days is inclusive) ---
 # Duolingo trash is category promo on purpose. category duolingo would
 # trip the mass-delete guard. Untagged Duolingo mail is not trashed.
+# Same bill/tax exclusion as the young-promo skip rule above.
 
-- subject_regex: '(?i)\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+- subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
   min_age_days: 7
   kind: trash
   reason: Promoção antiga

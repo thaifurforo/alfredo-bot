@@ -389,6 +389,90 @@ def test_explicit_age_days_overrides_internal_date():
     assert classify(msg, rules, now=sent + timedelta(days=30)).kind == "skip"
 
 
+@pytest.mark.parametrize("subject", [
+    "Cupom fiscal",
+    "NFC-e do cupom",
+    "Boleto com desconto",
+    "Desconto na fatura",
+    "Oferta de imposto",
+    "Cupom da NFe",
+    "Desconto na NF-e",
+    "Oferta da nota fiscal",
+])
+def test_promo_rules_do_not_match_fiscal_or_bill_context(subject):
+    action = classify(_pattern_msg("promo@loja.com", subject, 30), RULES)
+    assert action.kind != "trash"
+    assert action.category != "promo"
+
+
+@pytest.mark.parametrize("subject", [
+    "Cupom fiscal",
+    "Boleto com desconto",
+    "Oferta de renegociação",
+    "Desconto na anuidade",
+])
+def test_review_subjects_are_not_trashed(subject):
+    msg = _pattern_msg("promo@loja.com", subject, 40)
+    action = classify(msg, RULES)
+    assert action.kind != "trash" or is_trash_forbidden(msg, action)
+
+
+def test_cupom_fiscal_and_boleto_com_desconto_are_not_promo_trash():
+    for subject in ("Cupom fiscal", "Boleto com desconto"):
+        action = classify(_pattern_msg("promo@loja.com", subject, 40), RULES)
+        assert action.kind == "skip"
+        assert action.category is None
+
+
+def test_renegociacao_and_anuidade_stay_forbidden_when_tagged_promo():
+    for subject in ("Oferta de renegociação", "Desconto na anuidade"):
+        msg = _pattern_msg("promo@loja.com", subject, 40)
+        action = classify(msg, RULES)
+        assert action.kind == "trash"
+        assert action.category == "promo"
+        assert is_trash_forbidden(msg, action) is True
+
+
+def test_plain_cupom_is_still_old_promo_trash():
+    msg = _pattern_msg("promo@loja.com", "Seu cupom de desconto", 8)
+    action = classify(msg, RULES)
+    assert action.kind == "trash"
+    assert action.category == "promo"
+    assert is_trash_forbidden(msg, action) is False
+
+
+@pytest.mark.parametrize("subject", [
+    "Cupom fiscal",
+    "NFC-e emitida",
+    "Boleto com desconto",
+    "Data de vencimento",
+    "Nota fiscal disponível",
+    "NFe 123",
+    "NF-e 456",
+    "Oferta de renegociação",
+    "Desconto na anuidade",
+])
+def test_trash_forbidden_for_fiscal_bill_and_debt_keywords(subject):
+    assert is_trash_forbidden(_view(subject=subject), _trash(None)) is True
+
+
+def test_trash_forbidden_for_contabilizei_in_from_or_subject_without_category():
+    sender = _view(
+        from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
+        subject="Oferta",
+    )
+    titled = _view(from_addr="nota@loja.com", subject="Mensagem da Contabilizei")
+    assert is_trash_forbidden(sender, _trash(None)) is True
+    assert is_trash_forbidden(titled, _trash("promo")) is True
+
+
+def test_trash_forbidden_for_vencimento_or_fatura_in_the_from_line():
+    vencimento = _view(from_addr="Avisos de vencimento <banco@cobranca.com>", subject="Oferta")
+    fatura = _view(from_addr="Fatura <boletos@banco.com>", subject="Oferta")
+    assert is_trash_forbidden(vencimento, _trash(None)) is True
+    assert is_trash_forbidden(fatura, _trash("promo")) is True
+
+
 def test_age_rule_must_satisfy_both_bounds():
     rules = [{
         "from_contains": "promo@loja.com",

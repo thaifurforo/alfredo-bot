@@ -63,7 +63,9 @@ def apply_commands(
     """Apply summary commands and return a short PT-BR reply.
 
     Conclude only updates status. Archive applies the suggested label, then
-    archives. Trash uses ``is_trash_forbidden`` and skips protected mail.
+    archives. Trash uses ``is_trash_forbidden`` and skips protected mail:
+    a stored ``category``, plus Contabilizei, vencimento, or fatura in the
+    from or subject even when the row has no category.
     When both paths are set, the summary page and state file are rewritten.
     """
     by_id = {

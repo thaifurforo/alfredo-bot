@@ -12,8 +12,25 @@ import yaml
 ActionKind = Literal["important_keep", "archive_label", "trash", "skip"]
 
 _ORDER_SUBJECT = re.compile(
-    r"(?i)\b(faturas?|pedidos?|compras?|rastreios?|impostos?|orders?)\b"
+    r"(?i)(?:"
+    r"\bcupom\s+fiscal\b|"
+    r"\bnota\s+fiscal\b|"
+    r"nfc-e|"
+    r"\bboletos?\b|"
+    r"\bvencimentos?\b|"
+    r"\bnf-?e\b|"
+    r"renegocia|"
+    r"\banuidades?\b|"
+    r"\bfaturas?\b|"
+    r"\bpedidos?\b|"
+    r"\bcompras?\b|"
+    r"\brastreios?\b|"
+    r"\bimpostos?\b|"
+    r"\borders?\b"
+    r")"
 )
+# From or subject, even when the summary row has no category.
+_BILL_CONTEXT = re.compile(r"(?i)(?:contabilizei|\bvencimentos?\b|\bfaturas?\b)")
 _PROTECTED_CATEGORIES = frozenset({"order_receipt", "laurinha", "duolingo"})
 
 
@@ -135,10 +152,13 @@ def is_trash_forbidden(msg: EmailMessageView, action: RuleAction) -> bool:
     category = (action.category or "").strip().casefold()
     if category in _PROTECTED_CATEGORIES:
         return True
-    if _ORDER_SUBJECT.search(msg.subject or ""):
+    subject = msg.subject or ""
+    if _ORDER_SUBJECT.search(subject):
         return True
-    blob = f"{msg.from_addr or ''}\n{msg.subject or ''}".casefold()
-    if "laurinha" in blob:
+    blob = f"{msg.from_addr or ''}\n{subject}"
+    if _BILL_CONTEXT.search(blob):
+        return True
+    if "laurinha" in blob.casefold():
         return True
     return not category and _is_duolingo_address(msg.from_addr)
 

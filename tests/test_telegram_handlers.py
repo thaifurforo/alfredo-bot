@@ -11,6 +11,7 @@ from thai_bot.config import Settings
 from thai_bot.jobs.base import JobResult
 from thai_bot.telegram_app import (
     OLLAMA_GENERATE_ERROR,
+    TELEGRAM_CHAT_ID_REQUIRED,
     build_application,
     cmd_email,
     cmd_ollama,
@@ -298,7 +299,7 @@ async def test_archive_without_google_token_explains_setup(tmp_path, monkeypatch
     message = _Message(7, text="arquiva 2")
     await handle_message(
         _update(7, message),
-        _context(None, email_state_path=state_path, email_html_path=html_path),
+        _context("7", email_state_path=state_path, email_html_path=html_path),
     )
     assert message.replies
     text = message.replies[0]
@@ -318,7 +319,7 @@ async def test_trash_without_google_token_explains_setup(tmp_path, monkeypatch):
     message = _Message(7, text="apaga 3")
     await handle_message(
         _update(7, message),
-        _context(None, email_state_path=state_path, email_html_path=html_path),
+        _context("7", email_state_path=state_path, email_html_path=html_path),
     )
     assert "GOOGLE_TOKEN" in message.replies[0]
     saved = json.loads(state_path.read_text(encoding="utf-8"))
@@ -336,7 +337,7 @@ async def test_handle_message_uses_injected_gmail_for_archive(tmp_path, monkeypa
     await handle_message(
         _update(7, message),
         _context(
-            None,
+            "7",
             email_state_path=state_path,
             email_html_path=html_path,
             gmail=gmail,
@@ -364,10 +365,49 @@ async def test_archive_with_token_builds_live_gmail(tmp_path, monkeypatch):
     message = _Message(7, text="arquiva 2")
     await handle_message(
         _update(7, message),
-        _context(None, email_state_path=state_path, email_html_path=html_path),
+        _context("7", email_state_path=state_path, email_html_path=html_path),
     )
     assert message.replies == ["arquivado: 2"]
     assert ("archive_message", "m2") in gmail.events
+
+
+@pytest.mark.asyncio
+async def test_archive_and_trash_require_telegram_chat_id(tmp_path, monkeypatch):
+    monkeypatch.setenv("GOOGLE_TOKEN_JSON", '{"refresh_token": "x"}')
+    monkeypatch.delenv("GOOGLE_TOKEN_FILE", raising=False)
+    state_path, html_path = _email_paths(tmp_path)
+    _write_state(
+        state_path,
+        _summary_item(2, message_id="m2"),
+        _summary_item(3, message_id="m3", subject="Oferta da loja"),
+    )
+    gmail = FakeGmail([])
+    archive = _Message(7, text="arquiva 2")
+    await handle_message(
+        _update(7, archive),
+        _context(
+            None,
+            email_state_path=state_path,
+            email_html_path=html_path,
+            gmail=gmail,
+        ),
+    )
+    trash = _Message(7, text="apaga 3")
+    await handle_message(
+        _update(7, trash),
+        _context(
+            "   ",
+            email_state_path=state_path,
+            email_html_path=html_path,
+            gmail=gmail,
+        ),
+    )
+    assert archive.replies == [TELEGRAM_CHAT_ID_REQUIRED]
+    assert trash.replies == [TELEGRAM_CHAT_ID_REQUIRED]
+    assert gmail.events == []
+    saved = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [item["status"] for item in saved["items"]] == ["em aberto", "em aberto"]
+    assert not html_path.exists()
 
 
 def _telegram_update(text: str, *, command: bool = False) -> Update:

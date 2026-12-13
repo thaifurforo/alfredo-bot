@@ -36,6 +36,9 @@ EMAIL_RUN_ERROR = (
     "Não foi possível rodar o resumo de email. "
     "Confira GOOGLE_TOKEN_JSON ou GOOGLE_TOKEN_FILE."
 )
+TELEGRAM_CHAT_ID_REQUIRED = (
+    "Defina TELEGRAM_CHAT_ID antes de usar arquiva ou apaga."
+)
 
 
 def start_text() -> str:
@@ -54,7 +57,11 @@ def ping_text() -> str:
 
 
 def chat_allowed(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
-    """When TELEGRAM_CHAT_ID is set, ignore every other chat. Unset allows all."""
+    """When TELEGRAM_CHAT_ID is set, ignore every other chat.
+
+    Unset allows every chat, which is insecure. ``arquiva`` and ``apaga``
+    are refused until it is set. ``concluí`` still runs.
+    """
     settings: Settings = context.application.bot_data["settings"]
     configured = (settings.telegram_chat_id or "").strip()
     if not configured:
@@ -201,8 +208,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     requests = parse_email_commands(text)
     if not requests:
         return
-    gmail = context.application.bot_data.get("gmail")
+    settings: Settings = context.application.bot_data["settings"]
     needs_gmail = any(request.action in _GMAIL_ACTIONS for request in requests)
+    if needs_gmail and not (settings.telegram_chat_id or "").strip():
+        await message.reply_text(TELEGRAM_CHAT_ID_REQUIRED)
+        return
+    gmail = context.application.bot_data.get("gmail")
     if needs_gmail and gmail is None and not _google_token_present():
         await message.reply_text(EMAIL_SETUP_MESSAGE)
         return
