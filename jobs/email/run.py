@@ -74,14 +74,19 @@ def run(ctx: JobContext) -> JobResult:
             importantes += 1
             if not dry_run:
                 _apply_cached_label(gmail, label_ids, action.label, msg.id)
-                append_important(
-                    state,
-                    thread_id=msg.thread_id,
-                    from_addr=msg.from_addr,
-                    subject=msg.subject,
-                    reason=action.reason,
-                    label=action.label or "",
+                already = any(
+                    item.get("thread_id") == msg.thread_id
+                    for item in state.get("items", [])
                 )
+                if not already:
+                    append_important(
+                        state,
+                        thread_id=msg.thread_id,
+                        from_addr=msg.from_addr,
+                        subject=msg.subject,
+                        reason=action.reason,
+                        label=action.label or "",
+                    )
         elif action.kind == "archive_label":
             arquivados += 1
             if not dry_run:

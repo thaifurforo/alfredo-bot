@@ -117,6 +117,40 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     assert "removeLabelIds" not in source
 
 
+def test_second_run_keeps_one_summary_item_per_thread(tmp_path):
+    message = _view(
+        "c1",
+        "tc1",
+        "naoresponda@contabilizei.com.br",
+        "Thainara, aqui está sua nota",
+    )
+    gmail = FakeGmail([message])
+    state_path = tmp_path / "state.json"
+    html_path = tmp_path / "index.html"
+    ctx = JobContext(
+        dry_run=False,
+        config={
+            "gmail": gmail,
+            "patterns_path": PATTERNS,
+            "state_path": state_path,
+            "html_path": html_path,
+        },
+    )
+
+    first = run(ctx)
+    second = run(ctx)
+
+    assert first.summary == "email: 1 importantes, 0 arquivados, 0 ignorados"
+    assert second.summary == "email: 1 importantes, 0 arquivados, 0 ignorados"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [item["thread_id"] for item in state["items"]] == ["tc1"]
+    assert state["next_id"] == 2
+    assert ("archive_message", "c1") not in gmail.events
+    assert not any(event[0] == "mark_as_read" for event in gmail.events)
+    assert gmail.events.count(("apply_label", "c1", "lbl-1")) == 2
+    assert "UNREAD" in message.label_ids
+
+
 def test_dry_run_counts_without_gmail_or_state_mutations(tmp_path):
     messages = [
         _view("g1", "tg1", "noreply@github.com", "[GitHub] Review"),
