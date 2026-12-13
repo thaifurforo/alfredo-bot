@@ -1,5 +1,15 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from thai_bot.email_rules import EmailMessageView, classify, from_contains_matches, load_rules
+
+import pytest
+from thai_bot.email_rules import (
+    EmailMessageView,
+    RuleAction,
+    classify,
+    from_contains_matches,
+    is_trash_forbidden,
+    load_rules,
+)
 
 RULES = load_rules(Path("jobs/email/patterns.yaml"))
 
@@ -80,3 +90,223 @@ def test_rule_without_at_matches_address_substring_only():
     )
     assert classify(spoof, rules).kind == "skip"
     assert classify(real, rules).kind == "archive_label"
+
+
+def test_min_age_days_skips_young_promo_and_trashes_old():
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "min_age_days": 7,
+        "kind": "trash",
+        "reason": "old promo",
+        "category": "promo",
+    }]
+    young = EmailMessageView(
+        id="y", thread_id="ty", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=6.9,
+    )
+    old = EmailMessageView(
+        id="o", thread_id="to", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=7,
+    )
+    assert classify(young, rules).kind == "skip"
+    assert classify(old, rules).kind == "trash"
+
+
+def test_max_age_days_matches_only_younger_than_limit():
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "max_age_days": 7,
+        "kind": "important_keep",
+        "reason": "fresh promo",
+        "category": "promo",
+    }]
+    young = EmailMessageView(
+        id="y", thread_id="ty", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=6.9,
+    )
+    boundary = EmailMessageView(
+        id="b", thread_id="tb", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=7,
+    )
+    assert classify(young, rules).kind == "important_keep"
+    assert classify(boundary, rules).kind == "skip"
+
+
+def test_age_gate_uses_internal_date_and_injected_now():
+    sent_ms = 1_700_000_000_000
+    sent = datetime.fromtimestamp(sent_ms / 1000, tz=timezone.utc)
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "min_age_days": 7,
+        "kind": "trash",
+        "reason": "old promo",
+    }]
+    msg = EmailMessageView(
+        id="d", thread_id="td", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=sent_ms,
+    )
+    assert classify(msg, rules, now=sent + timedelta(days=3)).kind == "skip"
+    assert classify(msg, rules, now=sent + timedelta(days=8)).kind == "trash"
+
+
+def test_age_gate_still_rejects_display_name_spoof():
+    rules = [{
+        "from_contains": "noreply@github.com",
+        "min_age_days": 7,
+        "kind": "trash",
+        "reason": "old github",
+    }]
+    msg = EmailMessageView(
+        id="s", thread_id="ts",
+        from_addr='"noreply@github.com" <attacker@evil.com>',
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=30,
+    )
+    assert classify(msg, rules).kind == "skip"
+    assert from_contains_matches(msg.from_addr, "noreply@github.com") is False
+
+
+def test_classify_copies_category_onto_the_action():
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "kind": "trash",
+        "reason": "promo",
+        "category": "promo",
+    }]
+    msg = EmailMessageView(
+        id="c", thread_id="tc", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+        age_days=8,
+    )
+    action = classify(msg, rules)
+    assert action.kind == "trash"
+    assert action.category == "promo"
+    assert classify(msg, []).category is None
+
+
+def _view(**overrides) -> EmailMessageView:
+    fields = dict(
+        id="1", thread_id="t", from_addr="promo@loja.com",
+        subject="Oferta", snippet="sua fatura", label_ids=[], internal_date=0,
+        age_days=30,
+    )
+    fields.update(overrides)
+    return EmailMessageView(**fields)
+
+
+def _trash(category: str | None = "promo") -> RuleAction:
+    return RuleAction(kind="trash", label=None, reason="old", category=category)
+
+
+@pytest.mark.parametrize("subject", [
+    "Sua fatura vence",
+    "Pedido confirmado",
+    "Compra aprovada",
+    "Código de rastreio",
+    "Imposto retido",
+    "Your order shipped",
+])
+def test_trash_forbidden_for_order_or_fatura_keywords_in_subject(subject):
+    assert is_trash_forbidden(_view(subject=subject), _trash()) is True
+
+
+def test_trash_forbidden_for_laurinha_in_sender_or_subject():
+    sender = _view(from_addr="Laurinha Lero <news@example.com>", subject="Oi")
+    titled = _view(subject="Edição da Laurinha")
+    assert is_trash_forbidden(sender, _trash()) is True
+    assert is_trash_forbidden(titled, _trash()) is True
+
+
+@pytest.mark.parametrize("category", ["order_receipt", "laurinha", "duolingo"])
+def test_trash_forbidden_for_protected_categories(category):
+    msg = _view(from_addr="promo@loja.com", subject="Oferta")
+    assert is_trash_forbidden(msg, _trash(category)) is True
+
+
+def test_untagged_duolingo_sender_trash_is_forbidden():
+    msg = _view(
+        from_addr="Duolingo <hello@duolingo.com>",
+        subject="Keep your streak",
+    )
+    assert is_trash_forbidden(msg, _trash(None)) is True
+
+
+def test_duolingo_marketing_tagged_promo_may_be_trashed():
+    msg = _view(
+        from_addr="Duolingo <hello@duolingo.com>",
+        subject="Upgrade to Super",
+    )
+    assert is_trash_forbidden(msg, _trash("promo")) is False
+
+
+def test_old_promo_trash_ignores_keywords_that_are_only_in_the_snippet():
+    assert is_trash_forbidden(_view(), _trash()) is False
+
+
+def test_archive_of_a_fatura_is_not_a_forbidden_trash():
+    action = RuleAction(
+        kind="archive_label",
+        label="Finanças/Contas",
+        reason="fatura",
+        category="order_receipt",
+    )
+    assert is_trash_forbidden(_view(subject="Sua fatura"), action) is False
+
+
+def test_duolingo_display_name_spoof_is_not_mass_trash():
+    msg = _view(
+        from_addr='"hello@duolingo.com" <attacker@evil.com>',
+        subject="Oferta",
+    )
+    assert is_trash_forbidden(msg, _trash(None)) is False
+
+
+def test_age_gate_skips_when_age_is_unknown():
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "min_age_days": 7,
+        "kind": "trash",
+        "reason": "old promo",
+    }]
+    msg = EmailMessageView(
+        id="u", thread_id="tu", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=0,
+    )
+    assert classify(msg, rules).kind == "skip"
+
+
+def test_explicit_age_days_overrides_internal_date():
+    sent_ms = 1_700_000_000_000
+    sent = datetime.fromtimestamp(sent_ms / 1000, tz=timezone.utc)
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "min_age_days": 7,
+        "kind": "trash",
+        "reason": "old promo",
+    }]
+    msg = EmailMessageView(
+        id="e", thread_id="te", from_addr="promo@loja.com",
+        subject="Oferta", snippet="", label_ids=[], internal_date=sent_ms,
+        age_days=1,
+    )
+    assert classify(msg, rules, now=sent + timedelta(days=30)).kind == "skip"
+
+
+def test_age_rule_must_satisfy_both_bounds():
+    rules = [{
+        "from_contains": "promo@loja.com",
+        "min_age_days": 2,
+        "max_age_days": 7,
+        "kind": "trash",
+        "reason": "window",
+    }]
+    young = _view(age_days=1)
+    inside = _view(age_days=2)
+    old = _view(age_days=7)
+    assert classify(young, rules).kind == "skip"
+    assert classify(inside, rules).kind == "trash"
+    assert classify(old, rules).kind == "skip"
