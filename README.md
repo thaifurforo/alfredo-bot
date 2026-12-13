@@ -1,8 +1,8 @@
 # thai-bot
 
-Assistente pessoal local (LLM) + jobs determinísticos na nuvem.
+Assistente pessoal local (Ollama) + jobs determinísticos na nuvem (Gmail, Drive, painéis em Cloudflare Access).
 
-Ver docs/superpowers/specs/2026-03-12-thai-bot-design.md
+**MVP (M1–M7):** código completo — [colocar em operação](docs/setup-mvp-operacao.md). Especificação: [docs/superpowers/specs/2026-03-12-thai-bot-design.md](docs/superpowers/specs/2026-03-12-thai-bot-design.md).
 
 ## Setup (M1)
 
@@ -36,3 +36,7 @@ Itaú, Bradescard, Mercado Pago, Splitwise + crons: [docs/setup-m6-financas-sour
 ## Setup (M7)
 
 Fila de exceções + revisão Ollama + skill de novos jobs: [docs/setup-m7-exceptions.md](docs/setup-m7-exceptions.md).
+
+## Operação (checklist único)
+
+Ordem de secrets, Access, dispatch e critérios de sucesso: [docs/setup-mvp-operacao.md](docs/setup-mvp-operacao.md).
