@@ -20,3 +20,7 @@ Gmail OAuth, o workflow diário, e Cloudflare Access: [docs/setup-m2-gmail-cloud
 ## Comandos (M3)
 
 `/email` continua dry-run. No chat: `concluí`, `arquiva` e `apaga` com os números do resumo. Detalhe em [jobs/email/README.md](jobs/email/README.md).
+
+## Setup (M4)
+
+NFS-e terapia → Google Drive: [docs/setup-m4-terapia-drive.md](docs/setup-m4-terapia-drive.md).

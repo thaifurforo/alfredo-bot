@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -9,6 +11,15 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from thai_bot.email_rules import EmailMessageView, message_age_days
+
+_HREF_RE = re.compile(
+    r"""href=["'](https?://[^"']*notaprint\.aspx[^"']*)["']""",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(
+    r"""https?://[^\s"'<>]*notaprint\.aspx[^\s"'<>]*""",
+    re.IGNORECASE,
+)
 
 # gmail.modify is required to add labels and archive (remove INBOX).
 # Do not mark messages read and do not send mail from this client.
@@ -26,9 +37,12 @@ __all__ = [
     "archive_message",
     "build_gmail_service",
     "ensure_label",
+    "extract_notaprint_urls",
+    "get_message_body_html",
     "list_inbox",
     "list_unread_inbox",
     "message_dict_to_view",
+    "search_messages",
     "trash_message",
 ]
 
@@ -166,6 +180,104 @@ def archive_message(service, msg_id: str) -> None:
         .messages()
         .modify(userId="me", id=msg_id, body={"removeLabelIds": ["INBOX"]})
         .execute()
+    )
+
+
+def search_messages(
+    service, query: str, max_total: int = 50
+) -> list[EmailMessageView]:
+    """Readonly list by Gmail search query. Does not modify messages."""
+    ceiling = max(0, int(max_total))
+    views: list[EmailMessageView] = []
+    page_token: str | None = None
+    while len(views) < ceiling:
+        remaining = ceiling - len(views)
+        kwargs: dict = {
+            "userId": "me",
+            "q": query,
+            "maxResults": min(remaining, _GMAIL_PAGE_MAX),
+        }
+        if page_token:
+            kwargs["pageToken"] = page_token
+        listed = service.users().messages().list(**kwargs).execute()
+        for meta in listed.get("messages") or []:
+            if len(views) >= ceiling:
+                break
+            full = (
+                service.users()
+                .messages()
+                .get(
+                    userId="me",
+                    id=meta["id"],
+                    format="metadata",
+                    metadataHeaders=["From", "Subject"],
+                )
+                .execute()
+            )
+            views.append(message_dict_to_view(full))
+        page_token = listed.get("nextPageToken")
+        if not page_token:
+            break
+    return views
+
+
+def get_message_body_html(service, msg_id: str) -> str:
+    """Fetch full message and decode text/html or text/plain parts."""
+    full = (
+        service.users()
+        .messages()
+        .get(userId="me", id=msg_id, format="full")
+        .execute()
+    )
+    return _decode_body(full.get("payload") or {})
+
+
+def extract_notaprint_urls(html_or_text: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for regex in (_HREF_RE, _URL_RE):
+        for match in regex.finditer(html_or_text or ""):
+            url = match.group(1) if match.lastindex else match.group(0)
+            url = url.rstrip(").,]")
+            if url not in seen:
+                seen.add(url)
+                found.append(url)
+    return found
+
+
+def _decode_body(payload: dict) -> str:
+    mime = str(payload.get("mimeType") or "")
+    body = payload.get("body") or {}
+    data = body.get("data")
+    if data and mime.startswith("text/"):
+        return _b64(data)
+    parts = payload.get("parts") or []
+    html_bits: list[str] = []
+    text_bits: list[str] = []
+    for part in parts:
+        part_mime = str(part.get("mimeType") or "")
+        if part.get("parts"):
+            nested = _decode_body(part)
+            if nested:
+                html_bits.append(nested)
+            continue
+        part_data = (part.get("body") or {}).get("data")
+        if not part_data:
+            continue
+        decoded = _b64(part_data)
+        if part_mime == "text/html":
+            html_bits.append(decoded)
+        elif part_mime.startswith("text/"):
+            text_bits.append(decoded)
+    if html_bits:
+        return "\n".join(html_bits)
+    return "\n".join(text_bits)
+
+
+def _b64(data: str) -> str:
+    padded = data + "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(padded.encode("ascii")).decode(
+        "utf-8", errors="replace"
     )
 
 

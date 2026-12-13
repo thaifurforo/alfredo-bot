@@ -1,0 +1,93 @@
+name: terapia
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 12:00 UTC ≈ 09:00 America/Sao_Paulo (BRT, UTC−3). Brazil has not used DST since 2019.
+    - cron: "0 12 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  terapia:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: pip install -e .
+
+      - name: Run terapia job
+        id: job
+        env:
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          DRIVE_TERAPIA_ROOT_ID: ${{ secrets.DRIVE_TERAPIA_ROOT_ID }}
+        run: |
+          python <<'PY'
+          import importlib.util
+          import os
+          from pathlib import Path
+
+          spec = importlib.util.spec_from_file_location(
+              "terapia_job_run", Path("jobs/terapia/run.py")
+          )
+          if spec is None or spec.loader is None:
+              raise SystemExit("jobs/terapia/run.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          from thai_bot.jobs.base import JobContext
+
+          import re
+
+          result = module.run(JobContext(dry_run=False, config={}))
+          print(result.summary)
+          out = Path(os.environ["RUNNER_TEMP"]) / "terapia-summary-line.txt"
+          out.write_text(result.summary.strip() + "\n", encoding="utf-8")
+          match = re.search(r"(\d+)\s+salvos", result.summary)
+          saved = int(match.group(1)) if match else 0
+          (Path(os.environ["RUNNER_TEMP"]) / "terapia-saved.txt").write_text(
+              str(saved), encoding="utf-8"
+          )
+          if not result.ok and saved == 0:
+              raise SystemExit(result.summary)
+          PY
+
+      - name: Notify Telegram on save or failure
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_OK: ${{ job.status }}
+        run: |
+          python <<'PY'
+          import os
+          from pathlib import Path
+          from thai_bot.notify import send_telegram_message
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat:
+              raise SystemExit(0)
+          summary_path = Path(os.environ["RUNNER_TEMP"]) / "terapia-summary-line.txt"
+          saved_path = Path(os.environ["RUNNER_TEMP"]) / "terapia-saved.txt"
+          summary = summary_path.read_text(encoding="utf-8").strip() if summary_path.is_file() else ""
+          saved = int(saved_path.read_text(encoding="utf-8").strip() or "0") if saved_path.is_file() else 0
+          failed = os.environ.get("JOB_OK") != "success"
+          if failed:
+              send_telegram_message(
+                  token,
+                  chat,
+                  "terapia: falha no job. Confira o Actions (sem detalhes sensíveis).",
+              )
+          elif saved > 0 and summary:
+              send_telegram_message(token, chat, summary)
+          PY

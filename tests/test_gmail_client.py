@@ -236,3 +236,12 @@ def test_message_dict_to_view_defaults_missing_fields():
         label_ids=[],
         internal_date=0,
     )
+
+from thai_bot.gmail_client import extract_notaprint_urls
+
+
+def test_extract_notaprint_urls_from_href_and_plain():
+    html = '''<a href="https://nfe.prefeitura.sp.gov.br/contribuinte/notaprint.aspx?inscricao=1&nf=2&verificacao=X">ver</a>'''
+    plain = 'Link https://nfe.prefeitura.sp.gov.br/contribuinte/notaprint.aspx?inscricao=9&nf=8&verificacao=Y fim'
+    assert extract_notaprint_urls(html)[0].startswith('https://')
+    assert 'notaprint.aspx' in extract_notaprint_urls(plain)[0]
