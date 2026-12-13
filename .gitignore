@@ -22,3 +22,14 @@ data/financas/*
 !data/financas/exceptions/
 data/financas/exceptions/*
 !data/financas/exceptions/.gitkeep
+!data/exceptions/
+data/exceptions/*
+!data/exceptions/financas/
+data/exceptions/financas/*
+!data/exceptions/financas/.gitkeep
+!data/exceptions/email/
+data/exceptions/email/*
+!data/exceptions/email/.gitkeep
+!data/exceptions/terapia/
+data/exceptions/terapia/*
+!data/exceptions/terapia/.gitkeep

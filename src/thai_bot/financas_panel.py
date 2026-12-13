@@ -337,7 +337,11 @@ def write_panel(
     html_path: Path,
     state_path: Path,
     exceptions_dir: Path,
+    *,
+    exceptions_root: Path | None = None,
 ) -> None:
+    from thai_bot.exceptions_queue import write_many
+
     snap = dict(snapshot)
     snap["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     html_path = Path(html_path)
@@ -364,10 +368,31 @@ def write_panel(
         + "\n",
         encoding="utf-8",
     )
-    for i, d in enumerate(snap.get("duvidas") or [], start=1):
+    duvidas = list(snap.get("duvidas") or [])
+    for i, d in enumerate(duvidas, start=1):
         (exceptions_dir / f"duvida-{i:03d}.json").write_text(
             json.dumps(d, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
+        )
+    # Unified M7 queue (sanitized); skip if empty
+    if duvidas:
+        write_many(
+            "financas",
+            [
+                {
+                    "kind": str(d.get("kind") or "duvida"),
+                    "summary": str(
+                        d.get("description")
+                        or d.get("name")
+                        or d.get("error")
+                        or d.get("kind")
+                        or "dúvida financas"
+                    ),
+                    **{k: v for k, v in d.items() if k not in ("kind",)},
+                }
+                for d in duvidas
+            ],
+            root=exceptions_root,
         )
 
 

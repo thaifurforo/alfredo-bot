@@ -90,8 +90,15 @@ def run(ctx: JobContext) -> JobResult:
     )
 
     dry_run = ctx.dry_run or bool(ctx.config.get("dry_run"))
+    exceptions_root = ctx.config.get("exceptions_root")
     if not dry_run:
-        write_panel(snapshot, html_path, state_path, exceptions_dir)
+        write_panel(
+            snapshot,
+            html_path,
+            state_path,
+            exceptions_dir,
+            exceptions_root=Path(exceptions_root) if exceptions_root else None,
+        )
 
     n_duvidas = len(snapshot.get("duvidas") or [])
     n_gastos = len(snapshot.get("gastos") or [])

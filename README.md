@@ -32,3 +32,7 @@ Painel finanças + fonte Nubank: [docs/setup-m5-financas.md](docs/setup-m5-finan
 ## Setup (M6)
 
 Itaú, Bradescard, Mercado Pago, Splitwise + crons: [docs/setup-m6-financas-sources.md](docs/setup-m6-financas-sources.md).
+
+## Setup (M7)
+
+Fila de exceções + revisão Ollama + skill de novos jobs: [docs/setup-m7-exceptions.md](docs/setup-m7-exceptions.md).
