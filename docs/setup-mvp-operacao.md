@@ -35,6 +35,8 @@ Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EMAIL_SUMMARY_URL`, `
 
 ## 4. Jobs na nuvem (ordem sugerida)
 
+Runbook com comandos `gh workflow run`: [runbook-primeiro-dispatch.md](runbook-primeiro-dispatch.md).
+
 | Job | Workflow | Primeiro passo |
 |-----|----------|----------------|
 | `email` | [email.yml](../.github/workflows/email.yml) | `workflow_dispatch`; depois cron 07:30 BRT |

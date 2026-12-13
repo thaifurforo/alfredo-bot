@@ -40,4 +40,4 @@ Fila de exceções + revisão Ollama + skill de novos jobs: [docs/setup-m7-excep
 
 ## Operação (checklist único)
 
-Ordem de secrets, Access, dispatch e critérios de sucesso: [docs/setup-mvp-operacao.md](docs/setup-mvp-operacao.md).
+Ordem de secrets, Access, dispatch e critérios de sucesso: [docs/setup-mvp-operacao.md](docs/setup-mvp-operacao.md). Comandos `gh`: [docs/runbook-primeiro-dispatch.md](docs/runbook-primeiro-dispatch.md).
