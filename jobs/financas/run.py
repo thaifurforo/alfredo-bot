@@ -11,7 +11,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from thai_bot.financas_config import load_financas_config
 from thai_bot.financas_panel import build_month_snapshot, month_bounds_today, write_panel
 from thai_bot.financas_sources import collect_financas_transactions, load_splitwise_expenses
-from thai_bot.gmail_client import build_gmail_service, get_message_body_html, search_messages
+from thai_bot.gmail_client import (
+    build_gmail_service,
+    find_first_pdf_attachment,
+    get_message_body_html,
+    search_messages,
+)
 from thai_bot.jobs.base import JobContext, JobResult
 from thai_bot.splitwise_import import apply_splitwise_dedupe
 
@@ -41,8 +46,8 @@ def run(ctx: JobContext) -> JobResult:
     if ctx.config.get("fatura_text") is not None and "nubank" not in texts:
         texts["nubank"] = ctx.config.get("fatura_text") or ""
 
+    gmail = ctx.config.get("gmail")
     if not ctx.config.get("skip_gmail"):
-        gmail = ctx.config.get("gmail")
         if gmail is None and "nubank" not in texts:
             gmail = _LiveGmail()
         if gmail is not None:
@@ -52,10 +57,31 @@ def run(ctx: JobContext) -> JobResult:
             if cfg.mercado_pago.enabled and "mercado_pago" not in texts:
                 texts["mercado_pago"] = _gmail_blob(gmail, cfg.mercado_pago.gmail_query)
             if cfg.bradescard.enabled and "bradescard" not in texts:
-                # Body text fallback; PDF bytes via ctx.config["pdfs"]
                 texts["bradescard"] = _gmail_blob(gmail, cfg.bradescard.gmail_query)
 
     pdfs = dict(ctx.config.get("pdfs") or {})
+    if (
+        cfg.bradescard.enabled
+        and "bradescard_pdf" not in pdfs
+        and ctx.config.get("bradescard_pdf_bytes") is not None
+    ):
+        pdfs["bradescard_pdf"] = ctx.config["bradescard_pdf_bytes"]
+    if cfg.bradescard.enabled and "bradescard_pdf" not in pdfs and not ctx.config.get(
+        "skip_gmail"
+    ):
+        pdf_bytes = None
+        if gmail is not None and hasattr(gmail, "find_first_pdf"):
+            pdf_bytes = gmail.find_first_pdf(cfg.bradescard.gmail_query)
+        elif gmail is not None and hasattr(gmail, "_service"):
+            pdf_bytes = find_first_pdf_attachment(
+                gmail._service, cfg.bradescard.gmail_query
+            )
+        elif gmail is None:
+            pdf_bytes = find_first_pdf_attachment(
+                _LiveGmail()._service, cfg.bradescard.gmail_query
+            )
+        if pdf_bytes:
+            pdfs["bradescard_pdf"] = pdf_bytes
     txs, source_errors = collect_financas_transactions(
         cfg=cfg,
         year=year,
@@ -144,6 +170,9 @@ class _LiveGmail:
 
     def get_message_body_html(self, msg_id: str) -> str:
         return get_message_body_html(self._service, msg_id)
+
+    def find_first_pdf(self, query: str) -> bytes | None:
+        return find_first_pdf_attachment(self._service, query)
 
 
 if __name__ == "__main__":

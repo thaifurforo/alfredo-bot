@@ -11,7 +11,8 @@ Assistente pessoal local (Ollama) + jobs determinísticos na nuvem (Gmail, Drive
 3. `pip install -e ".[dev]"`
 4. Copie `.env.example` → `.env` e preencha `TELEGRAM_BOT_TOKEN`
 5. Instale [Ollama](https://ollama.com), puxe um modelo (`ollama pull llama3.2`)
-6. `python -m thai_bot`
+6. `thai-bot-doctor` — checagem do ambiente
+7. `python -m thai_bot`
 
 ## Setup (M2)
 
