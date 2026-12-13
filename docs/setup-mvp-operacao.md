@@ -9,7 +9,8 @@ Marcos **M1–M7** estão no código. Este guia é a ordem prática para ligar t
 1. [README](../README.md) — venv, `pip install -e ".[dev]"`, `.env` a partir de [.env.example](../.env.example).
 2. `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (obrigatório para `arquiva`/`apaga` e `/revisar`).
 3. Ollama: `ollama serve`, `ollama pull` do modelo em `OLLAMA_MODEL`.
-4. `python -m thai_bot` — teste `/ping`, `/ollama`, `/excecoes`.
+4. `thai-bot-doctor` (ou `python -m thai_bot.doctor`) — checagem rápida do `.env` e Ollama.
+5. `python -m thai_bot` — teste `/ping`, `/ollama`, `/excecoes`.
 
 ## 2. Google OAuth (um token para os jobs)
 

@@ -8,7 +8,7 @@ Builds on [setup-m5-financas.md](setup-m5-financas.md). Same panel: `sites/finan
 |-------|------------|--------|
 | Nubank | Gmail readonly (já M5) | `nubank.gmail_query` |
 | Itaú | Gmail body text | `itau.gmail_query` |
-| Amazon Bradescard | PDF anexo / texto; senha só em secret | `bradescard.*` + `BRADESCARD_PDF_PASSWORD` |
+| Amazon Bradescard | PDF anexo no Gmail (prioridade) ou corpo do e-mail; senha só em secret | `bradescard.*` + `BRADESCARD_PDF_PASSWORD` |
 | Mercado Pago / ML | Gmail body | `mercado_pago.gmail_query` |
 | Splitwise | CSV export em `data/financas/splitwise_export.csv` | `splitwise.*` |
 

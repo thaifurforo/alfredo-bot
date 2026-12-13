@@ -44,6 +44,8 @@ __all__ = [
     "message_dict_to_view",
     "search_messages",
     "trash_message",
+    "find_first_pdf_attachment",
+    "get_message_pdf_attachments",
 ]
 
 
@@ -219,6 +221,61 @@ def search_messages(
         if not page_token:
             break
     return views
+
+
+def _iter_payload_parts(payload: dict):
+    if not payload:
+        return
+    yield payload
+    for part in payload.get("parts") or []:
+        yield from _iter_payload_parts(part)
+
+
+def get_message_pdf_attachments(
+    service, msg_id: str
+) -> list[tuple[str, bytes]]:
+    """Return (filename, raw bytes) for PDF parts. Readonly; no message mutations."""
+    full = (
+        service.users()
+        .messages()
+        .get(userId="me", id=msg_id, format="full")
+        .execute()
+    )
+    out: list[tuple[str, bytes]] = []
+    for part in _iter_payload_parts(full.get("payload") or {}):
+        mime = str(part.get("mimeType") or "").lower()
+        filename = str(part.get("filename") or "").strip()
+        att_id = (part.get("body") or {}).get("attachmentId")
+        if not att_id:
+            continue
+        is_pdf = mime == "application/pdf" or filename.lower().endswith(".pdf")
+        if not is_pdf:
+            continue
+        att = (
+            service.users()
+            .messages()
+            .attachments()
+            .get(userId="me", messageId=msg_id, id=att_id)
+            .execute()
+        )
+        raw = att.get("data")
+        if not raw:
+            continue
+        padded = raw + "=" * (-len(raw) % 4)
+        data = base64.urlsafe_b64decode(padded.encode("ascii"))
+        out.append((filename or "attachment.pdf", data))
+    return out
+
+
+def find_first_pdf_attachment(
+    service, query: str, *, max_messages: int = 15
+) -> bytes | None:
+    """Newest matching messages first; return first PDF body found."""
+    for msg in search_messages(service, query, max_total=max(1, int(max_messages))):
+        for _name, data in get_message_pdf_attachments(service, msg.id):
+            if data:
+                return data
+    return None
 
 
 def get_message_body_html(service, msg_id: str) -> str:
