@@ -42,7 +42,7 @@ def test_write_panel(tmp_path: Path):
     html = tmp_path / "index.html"
     state = tmp_path / "state.json"
     exc = tmp_path / "exceptions"
-    write_panel(snap, html, state, exc)
+    write_panel(snap, html, state, exc, exceptions_root=tmp_path / "queue")
     assert "Minhas finanças" in html.read_text(encoding="utf-8")
     assert "2025-11" in state.read_text(encoding="utf-8")
 

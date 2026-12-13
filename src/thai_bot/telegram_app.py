@@ -19,6 +19,8 @@ from thai_bot.gmail_client import (
     ensure_label,
     trash_message as trash_gmail_message,
 )
+from thai_bot.exception_review import suggest_rule
+from thai_bot.exceptions_queue import format_exception_list, list_exceptions
 from thai_bot.jobs.base import JobContext
 from thai_bot.ollama_client import check_ollama, generate
 
@@ -43,11 +45,13 @@ TELEGRAM_CHAT_ID_REQUIRED = (
 
 def start_text() -> str:
     return (
-        "Olá, sou o thai-bot (M3).\n"
+        "Olá, sou o thai-bot (M7).\n"
         "1. /ping — testa o bot\n"
         "2. /ollama — hello no LLM local\n"
         "3. /email — resumo dry-run do Gmail\n"
-        "4. concluí, arquiva ou apaga — números do resumo "
+        "4. /excecoes — fila de dúvidas abertas\n"
+        "5. /revisar N — Ollama sugere regra para a exceção N\n"
+        "6. concluí, arquiva ou apaga — números do resumo "
         "(ex.: concluí 1, 4 e 6)"
     )
 
@@ -155,6 +159,67 @@ async def cmd_email(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(email_reply())
 
 
+def exceptions_reply(*, root: Path | None = None) -> str:
+    items = list_exceptions(status="open", root=root)
+    return format_exception_list(items)
+
+
+async def review_exception_reply(
+    settings: Settings,
+    index: int,
+    *,
+    root: Path | None = None,
+) -> str:
+    items = list_exceptions(status="open", root=root)
+    if index < 1 or index > len(items):
+        return f"Índice inválido. Há {len(items)} exceção(ões) aberta(s). Use /excecoes."
+    item = items[index - 1]
+    ok = await check_ollama(settings.ollama_base_url)
+    if not ok:
+        return (
+            "Ollama inacessível. Suba com `ollama serve` e confira OLLAMA_BASE_URL "
+            "antes de /revisar."
+        )
+
+    async def _gen(prompt: str) -> str:
+        return await generate(
+            settings.ollama_base_url, settings.ollama_model, prompt
+        )
+
+    try:
+        return await suggest_rule(item, _gen)
+    except (httpx.HTTPError, json.JSONDecodeError, ValueError):
+        return OLLAMA_GENERATE_ERROR
+
+
+async def cmd_excecoes(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
+    if update.message:
+        root = context.application.bot_data.get("exceptions_root")
+        await update.message.reply_text(exceptions_reply(root=root))
+
+
+async def cmd_revisar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
+    if not update.message:
+        return
+    settings: Settings = context.application.bot_data["settings"]
+    if not (settings.telegram_chat_id or "").strip():
+        await update.message.reply_text(TELEGRAM_CHAT_ID_REQUIRED)
+        return
+    args = context.args or []
+    if not args or not str(args[0]).isdigit():
+        await update.message.reply_text("Uso: /revisar <n>  (número de /excecoes)")
+        return
+    root = context.application.bot_data.get("exceptions_root")
+    await update.message.chat.send_action("typing")
+    await update.message.reply_text(
+        await review_exception_reply(settings, int(args[0]), root=root)
+    )
+
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _GMAIL_ACTIONS = frozenset({"archive", "trash"})
 
@@ -238,5 +303,7 @@ def build_application(settings: Settings) -> Application:
     app.add_handler(CommandHandler("ping", cmd_ping))
     app.add_handler(CommandHandler("ollama", cmd_ollama))
     app.add_handler(CommandHandler("email", cmd_email))
+    app.add_handler(CommandHandler("excecoes", cmd_excecoes))
+    app.add_handler(CommandHandler("revisar", cmd_revisar))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     return app

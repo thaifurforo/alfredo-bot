@@ -60,6 +60,7 @@ def test_financas_job_writes_panel(tmp_path: Path):
                 "config_path": ROOT / "config" / "financas.yaml",
                 "skip_gmail": True,
                 "splitwise_text": "",
+                "exceptions_root": tmp_path / "queue",
             },
         )
     )
@@ -82,6 +83,7 @@ def test_financas_job_zero_faturas_config_only(tmp_path: Path):
                 "exceptions_dir": tmp_path / "exceptions",
                 "config_path": ROOT / "config" / "financas.yaml",
                 "skip_gmail": True,
+                "exceptions_root": tmp_path / "queue",
             },
         )
     )
@@ -104,6 +106,7 @@ def test_financas_job_gmail_fake(tmp_path: Path):
                 "exceptions_dir": tmp_path / "exceptions",
                 "config_path": ROOT / "config" / "financas.yaml",
                 "texts": {"itau": "", "mercado_pago": "", "bradescard": ""},
+                "exceptions_root": tmp_path / "queue",
             },
         )
     )
@@ -145,6 +148,7 @@ def test_financas_job_with_splitwise(tmp_path: Path):
                 "exceptions_dir": tmp_path / "exceptions",
                 "config_path": ROOT / "config" / "financas.yaml",
                 "skip_gmail": True,
+                "exceptions_root": tmp_path / "queue",
             },
         )
     )

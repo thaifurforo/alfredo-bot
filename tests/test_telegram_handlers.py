@@ -9,6 +9,7 @@ from telegram.ext import MessageHandler
 
 from thai_bot.config import Settings
 from thai_bot.jobs.base import JobResult
+from thai_bot.exceptions_queue import write_exception
 from thai_bot.telegram_app import (
     OLLAMA_GENERATE_ERROR,
     TELEGRAM_CHAT_ID_REQUIRED,
@@ -18,9 +19,11 @@ from thai_bot.telegram_app import (
     cmd_ping,
     cmd_start,
     email_reply,
+    exceptions_reply,
     handle_message,
     ollama_reply,
     ping_text,
+    review_exception_reply,
     start_text,
 )
 from test_email_job import FakeGmail
@@ -32,10 +35,12 @@ def test_ping_text():
 
 def test_start_text_mentions_commands():
     text = start_text()
-    assert "M3" in text
+    assert "M7" in text
     assert "/ping" in text
     assert "/ollama" in text
     assert "/email" in text
+    assert "/excecoes" in text
+    assert "/revisar" in text
 
 
 def test_start_text_mentions_natural_email_commands():
@@ -43,6 +48,50 @@ def test_start_text_mentions_natural_email_commands():
     assert "concluí" in text or "conclui" in text
     assert "arquiva" in text
     assert "apaga" in text
+
+
+def test_exceptions_reply_empty(tmp_path):
+    assert "Nenhuma" in exceptions_reply(root=tmp_path)
+
+
+def test_exceptions_reply_lists_items(tmp_path):
+    write_exception(
+        "financas",
+        kind="duvida",
+        summary="teste",
+        root=tmp_path,
+    )
+    text = exceptions_reply(root=tmp_path)
+    assert "financas/exc-0001" in text
+    assert "/revisar" in text
+
+
+@pytest.mark.asyncio
+async def test_review_exception_reply_with_fake_ollama(tmp_path, monkeypatch):
+    write_exception(
+        "financas",
+        kind="duvida",
+        summary="merchant x",
+        root=tmp_path,
+    )
+
+    async def ok_check(_url):
+        return True
+
+    async def fake_generate(base_url, model, prompt):
+        return "Ok.\n```yaml\nsplit_patterns:\n  - x\n```\nPronto."
+
+    monkeypatch.setattr("thai_bot.telegram_app.check_ollama", ok_check)
+    monkeypatch.setattr("thai_bot.telegram_app.generate", fake_generate)
+    settings = Settings(
+        telegram_bot_token="token",
+        ollama_base_url="http://127.0.0.1:11434",
+        ollama_model="llama3.2",
+        telegram_chat_id="1",
+    )
+    reply = await review_exception_reply(settings, 1, root=tmp_path)
+    assert "Revisão financas/exc-0001" in reply
+    assert "YAML detectado" in reply
 
 
 @pytest.mark.asyncio
