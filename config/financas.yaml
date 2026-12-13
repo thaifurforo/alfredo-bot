@@ -1,0 +1,63 @@
+# Non-secret structure. Adjust amounts locally; do not put passwords here.
+income:
+  salary_liquido: 8000.0
+  decimo_terceiro: 8000.0
+  bonus_marco: 0.0
+
+fixed_expenses:
+  - name: personal
+    amount: 200.0
+    cadence: monthly
+    split_with_marcos: false
+  - name: faxina Larissa
+    amount: 300.0
+    cadence: monthly
+    split_with_marcos: true
+  - name: psicologa
+    amount: 300.0
+    cadence: monthly
+    split_with_marcos: false
+    starts_on: "2026-12-02"
+  - name: ingles
+    amount: 250.0
+    cadence: monthly
+    split_with_marcos: false
+  - name: luz
+    amount: 150.0
+    cadence: monthly
+    split_with_marcos: true
+  - name: internet Vero
+    amount: 100.0
+    cadence: monthly
+    split_with_marcos: true
+  - name: celular Vivo
+    amount: 60.0
+    cadence: monthly
+    split_with_marcos: false
+
+caixinhas:
+  - name: emergencia
+    monthly_amount: 500.0
+    rule: "guardar todo mês"
+  - name: viagem
+    monthly_amount: 200.0
+    rule: "meta anual"
+
+# Cartões 50/50: você paga a fatura inteira; sua metade entra nos gastos;
+# a metade do Marcos vai para "a receber" (Splitwise dedup em M6).
+marcos:
+  split_card_last4:
+    - "5607"
+  split_card_tags:
+    - thaicos
+  default_split_ratio: 0.5
+
+nubank:
+  gmail_query: "from:nubank subject:fatura newer_than:45d"
+  lookback_days: 45
+
+# No cartão principal dela: merchants que também são 50/50
+split_patterns:
+  - "ifood"
+  - "uber"
+  - "99"

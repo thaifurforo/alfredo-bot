@@ -24,3 +24,7 @@ Gmail OAuth, o workflow diário, e Cloudflare Access: [docs/setup-m2-gmail-cloud
 ## Setup (M4)
 
 NFS-e terapia → Google Drive: [docs/setup-m4-terapia-drive.md](docs/setup-m4-terapia-drive.md).
+
+## Setup (M5)
+
+Painel finanças + fonte Nubank: [docs/setup-m5-financas.md](docs/setup-m5-financas.md).
