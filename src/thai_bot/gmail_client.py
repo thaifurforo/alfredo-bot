@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
-from thai_bot.email_rules import EmailMessageView
+from thai_bot.email_rules import EmailMessageView, message_age_days
 
 # gmail.modify is required to add labels and archive (remove INBOX).
 # Do not mark messages read and do not send mail from this client.
@@ -25,15 +26,17 @@ __all__ = [
     "archive_message",
     "build_gmail_service",
     "ensure_label",
+    "list_inbox",
     "list_unread_inbox",
     "message_dict_to_view",
+    "trash_message",
 ]
 
 
 def message_dict_to_view(message: dict) -> EmailMessageView:
     headers = _header_map(message)
     raw_date = message.get("internalDate") or 0
-    return EmailMessageView(
+    view = EmailMessageView(
         id=str(message.get("id") or ""),
         thread_id=str(message.get("threadId") or ""),
         from_addr=headers.get("from", ""),
@@ -42,6 +45,7 @@ def message_dict_to_view(message: dict) -> EmailMessageView:
         label_ids=list(message.get("labelIds") or []),
         internal_date=int(raw_date),
     )
+    return replace(view, age_days=message_age_days(view))
 
 
 def build_gmail_service():
@@ -52,22 +56,30 @@ def build_gmail_service():
     return build("gmail", "v1", credentials=creds, cache_discovery=False)
 
 
-def list_unread_inbox(service, max_results: int = 50) -> list[EmailMessageView]:
-    """List every unread inbox message, following ``nextPageToken``.
+def list_inbox(
+    service,
+    *,
+    unread_only: bool | None = None,
+    max_total: int = 500,
+    page_size: int = _GMAIL_PAGE_MAX,
+) -> list[EmailMessageView]:
+    """List inbox messages, following ``nextPageToken`` up to ``max_total``.
 
-    ``max_results`` is the page size (Gmail allows at most 500 per call).
-    The walk stops at ``MAX_UNREAD_MESSAGES`` even when another page exists.
+    ``unread_only=True`` is unread, ``False`` is read, and ``None`` is both.
+    ``page_size`` is the Gmail page size (at most 500). There is no mark-read
+    or send on this client.
     """
-    page_size = max(1, min(int(max_results), _GMAIL_PAGE_MAX))
-    ceiling = MAX_UNREAD_MESSAGES
+    ceiling = max(0, int(max_total))
+    size = max(1, min(int(page_size), _GMAIL_PAGE_MAX))
+    query = _inbox_query(unread_only)
     views: list[EmailMessageView] = []
     page_token: str | None = None
     while len(views) < ceiling:
         remaining = ceiling - len(views)
         kwargs: dict = {
             "userId": "me",
-            "q": "in:inbox is:unread",
-            "maxResults": min(page_size, remaining),
+            "q": query,
+            "maxResults": min(size, remaining),
         }
         if page_token:
             kwargs["pageToken"] = page_token
@@ -97,6 +109,24 @@ def list_unread_inbox(service, max_results: int = 50) -> list[EmailMessageView]:
         if not page_token:
             break
     return views
+
+
+def list_unread_inbox(service, max_results: int = 50) -> list[EmailMessageView]:
+    """List unread inbox messages. ``max_results`` is the page size.
+
+    The walk stops at ``MAX_UNREAD_MESSAGES`` even when another page exists.
+    """
+    return list_inbox(
+        service,
+        unread_only=True,
+        max_total=MAX_UNREAD_MESSAGES,
+        page_size=max_results,
+    )
+
+
+def trash_message(service, msg_id: str) -> None:
+    """Move a message to trash. Does not permanently delete it."""
+    service.users().messages().trash(userId="me", id=msg_id).execute()
 
 
 def ensure_label(service, name: str) -> str:
@@ -137,6 +167,14 @@ def archive_message(service, msg_id: str) -> None:
         .modify(userId="me", id=msg_id, body={"removeLabelIds": ["INBOX"]})
         .execute()
     )
+
+
+def _inbox_query(unread_only: bool | None) -> str:
+    if unread_only is True:
+        return "in:inbox is:unread"
+    if unread_only is False:
+        return "in:inbox -is:unread"
+    return "in:inbox"
 
 
 def _header_map(message: dict) -> dict[str, str]:
