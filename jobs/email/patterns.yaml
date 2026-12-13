@@ -1,0 +1,12 @@
+# First matching rule wins. from_contains is a case-insensitive substring.
+# match: any means from OR subject_regex. Body is never read.
+- from_contains: noreply@github.com
+  subject_regex: '(?i)\[GitHub\]'
+  match: any
+  kind: archive_label
+  label: Dev/GitHub
+  reason: GitHub notification
+- from_contains: naoresponda@contabilizei.com.br
+  kind: important_keep
+  label: Finanças/Contas
+  reason: Nota Contabilizei
