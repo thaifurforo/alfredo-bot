@@ -3,23 +3,32 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from googleapiclient.errors import HttpError
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from thai_bot.email_rules import classify, load_rules
-from thai_bot.email_summary import append_important, load_state, write_summary
+from thai_bot.email_rules import classify, is_trash_forbidden, load_rules
+from thai_bot.email_summary import (
+    append_important,
+    load_state,
+    refresh_item_statuses,
+    write_summary,
+)
 from thai_bot.gmail_client import (
     apply_label,
     archive_message,
     build_gmail_service,
     ensure_label,
+    list_inbox,
     list_unread_inbox,
+    trash_message as trash_gmail_message,
 )
 from thai_bot.jobs.base import JobContext, JobResult
 
 # Hard guard: never mark messages as read and never send or reply.
 # Archiving only drops INBOX via archive_message; the UNREAD label stays.
-# Do not read the body for instructions.
+# Trash moves the message; it does not delete it. Do not read the body.
 
 _JOB_DIR = Path(__file__).resolve().parent
 
@@ -33,6 +42,9 @@ class _LiveGmail:
     def list_unread_inbox(self):
         return list_unread_inbox(self._service)
 
+    def list_read_inbox(self):
+        return list_inbox(self._service, unread_only=False)
+
     def ensure_label(self, name: str) -> str:
         return ensure_label(self._service, name)
 
@@ -42,6 +54,37 @@ class _LiveGmail:
     def archive_message(self, msg_id: str) -> None:
         # archive_message removes INBOX only and leaves UNREAD in place.
         archive_message(self._service, msg_id)
+
+    def trash_message(self, msg_id: str) -> None:
+        trash_gmail_message(self._service, msg_id)
+
+    def message_statuses(self, ids: list[str]) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for msg_id in ids:
+            if msg_id in found:
+                continue
+            found[msg_id] = _place_from_gmail(self._service, msg_id)
+        return found
+
+
+def _place_from_gmail(service, msg_id: str) -> str:
+    try:
+        msg = (
+            service.users()
+            .messages()
+            .get(userId="me", id=msg_id, format="minimal")
+            .execute()
+        )
+    except HttpError as exc:
+        if getattr(exc.resp, "status", None) == 404:
+            return "archived"
+        raise
+    labels = set(msg.get("labelIds") or [])
+    if "TRASH" in labels:
+        return "trash"
+    if "INBOX" in labels:
+        return "inbox"
+    return "archived"
 
 
 def _gmail_for(ctx: JobContext):
@@ -65,12 +108,18 @@ def run(ctx: JobContext) -> JobResult:
     state = load_state(state_path)
     importantes = 0
     arquivados = 0
+    lixeira = 0
     ignorados = 0
+    faxina = 0
     label_ids: dict[str, str] = {}
 
-    for msg in gmail.list_unread_inbox():
+    def handle(msg, *, from_read: bool) -> None:
+        nonlocal importantes, arquivados, lixeira, ignorados, faxina
         action = classify(msg, rules)
         if action.kind == "important_keep":
+            # Read mail is already seen. Faxina does not re-list it as attention.
+            if from_read:
+                return
             importantes += 1
             if not dry_run:
                 _apply_cached_label(gmail, label_ids, action.label, msg.id)
@@ -88,18 +137,41 @@ def run(ctx: JobContext) -> JobResult:
                         reason=action.reason,
                         label=action.label or "",
                     )
-        elif action.kind == "archive_label":
+            return
+        if action.kind == "archive_label":
             arquivados += 1
+            if from_read:
+                faxina += 1
             if not dry_run:
                 _apply_cached_label(gmail, label_ids, action.label, msg.id)
                 gmail.archive_message(msg.id)
-        else:
-            ignorados += 1
+            return
+        if action.kind == "trash":
+            if is_trash_forbidden(msg, action):
+                ignorados += 1
+                return
+            lixeira += 1
+            if from_read:
+                faxina += 1
+            if not dry_run:
+                gmail.trash_message(msg.id)
+            return
+        ignorados += 1
 
+    # Unread first (attention + organize), then read inbox (faxina only).
+    for msg in gmail.list_unread_inbox():
+        handle(msg, from_read=False)
+    for msg in gmail.list_read_inbox():
+        handle(msg, from_read=True)
+
+    refresh_item_statuses(state, gmail)
     write_summary(state, html_path, state_path)
     summary = (
-        f"email: {importantes} importantes, {arquivados} arquivados, {ignorados} ignorados"
+        f"email: {importantes} importantes, {arquivados} arquivados, "
+        f"{lixeira} lixeira, {ignorados} ignorados"
     )
+    if faxina:
+        summary += f", faxina: {faxina}"
     return JobResult(ok=True, summary=summary, exceptions=[])
 
 

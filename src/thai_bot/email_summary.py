@@ -98,6 +98,47 @@ def render_html(state: dict) -> str:
     )
 
 
+def refresh_item_statuses(state: dict, gmail) -> None:
+    """Update open rows from Gmail: trash → apagado, out of inbox → arquivado.
+
+    The message id wins over the thread id. Missing ids stay em aberto.
+    Other statuses are left alone. Call this after inbox mutations.
+    """
+    items = state.get("items") or []
+    open_items = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("status") == "em aberto"
+    ]
+    if not open_items:
+        return
+    needed: list[str] = []
+    for item in open_items:
+        for key in (item.get("message_id"), item.get("thread_id")):
+            text = str(key or "")
+            if text and text not in needed:
+                needed.append(text)
+    statuses = gmail.message_statuses(needed)
+    if not isinstance(statuses, dict):
+        return
+    for item in open_items:
+        place = _place_for(item, statuses)
+        if place == "trash":
+            item["status"] = "apagado"
+        elif place == "archived":
+            item["status"] = "arquivado"
+
+
+def _place_for(item: dict, statuses: dict) -> str | None:
+    message_id = str(item.get("message_id") or "")
+    if message_id and message_id in statuses:
+        return str(statuses[message_id])
+    thread_id = str(item.get("thread_id") or "")
+    if thread_id and thread_id in statuses:
+        return str(statuses[thread_id])
+    return None
+
+
 def write_summary(state: dict, html_path: Path, state_path: Path) -> None:
     html_path = Path(html_path)
     state_path = Path(state_path)
