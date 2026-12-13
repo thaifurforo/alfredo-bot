@@ -1,0 +1,113 @@
+# Example inbox rules. Copy to alfredo-bot-config as patterns/email.yaml
+# and replace senders, labels, and subjects with your own.
+# First matching rule wins. from_contains matches the address, not the display name.
+# A value with @ must equal the address. A value without @ is a substring of it.
+# match: any means from OR subject. Default is all (AND). Body is never read.
+# Unmatched mail is left as-is. min_age_days is inclusive; max_age_days is exclusive.
+
+# --- keep unread in the inbox ---
+
+- from_contains: bills@example.com
+  kind: important_keep
+  label: Bills
+  reason: Invoice
+  category: order_receipt
+
+- from_contains: alerts@example.com
+  kind: important_keep
+  label: Support
+  reason: Account notice
+  category: account
+
+- from_contains: market.example
+  kind: important_keep
+  reason: Marketplace message
+
+- subject_regex: '(?i)(alerta de seguran[cç]a|security alert|login suspeito)'
+  kind: important_keep
+  reason: Security alert
+
+- subject_regex: '(?i)(vencimento|fatura a pagar|boleto em aberto|conta a pagar|a vencer)'
+  kind: important_keep
+  label: Bills
+  reason: Bill due
+  category: order_receipt
+
+# --- label and archive ---
+
+- from_contains: notify@example.com
+  subject_regex: '(?i)\[Notice\]'
+  match: any
+  kind: archive_label
+  label: Updates
+  reason: Notification
+
+- from_contains: digest@example.com
+  subject_regex: '(?i)\b(progress|weekly report|relat[oó]rio semanal)\b'
+  kind: archive_label
+  label: Reports
+  reason: Weekly report
+  category: account
+
+- from_contains: news.example
+  kind: archive_label
+  label: Newsletter
+  reason: Newsletter
+  category: newsletter
+
+- subject_regex: '(?i)(pedido confirmado|confirma[cç][aã]o de (pedido|compra)|order confirmed|c[oó]digo de rastreio|rastreamento|tracking number)'
+  kind: archive_label
+  label: Purchases
+  reason: Order or tracking
+  category: order_receipt
+
+- subject_regex: '(?i)(fatura paga|pagamento confirmado|pagamento recebido|recibo de pagamento|comprovante de pagamento)'
+  kind: archive_label
+  label: Bills
+  reason: Paid bill
+  category: order_receipt
+
+- subject_regex: '(?i)(ticket de suporte|chamado de suporte|solicita[cç][aã]o de suporte)'
+  kind: archive_label
+  label: Support
+  reason: Support
+
+# --- promotions: skip while fresh, trash after 7 days ---
+# Subjects that also mention a bill or tax document are excluded.
+
+- subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+  max_age_days: 7
+  kind: skip
+  reason: Recent promotion
+  category: promo
+
+- subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Old promotion
+  category: promo
+
+- subject_regex: '(?i)(c[oó]digo de verifica[cç][aã]o|verification code|c[oó]digo de acesso)'
+  min_age_days: 7
+  kind: trash
+  reason: Old verification code
+  category: verification
+
+- subject_regex: '(?i)(alerta de vagas|vagas de emprego|job alerts?|nova vaga)'
+  min_age_days: 7
+  kind: trash
+  reason: Old job alert
+  category: job_alert
+
+- subject_regex: '(?i)\b(jogos? gr[aá]tis|free games?)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Old free-game mail
+  category: promo
+
+- from_contains: digest@example.com
+  subject_regex: '(?i)\b(streak|reminder|lembrete|upgrade|assine)\b'
+  min_age_days: 7
+  kind: trash
+  reason: Old marketing reminder
+  category: promo
