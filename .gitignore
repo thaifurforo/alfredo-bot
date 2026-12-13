@@ -18,6 +18,7 @@ data/email/*
 !data/financas/
 data/financas/*
 !data/financas/state.json
+!data/financas/splitwise_export.csv
 !data/financas/exceptions/
 data/financas/exceptions/*
 !data/financas/exceptions/.gitkeep
