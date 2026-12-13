@@ -7,4 +7,7 @@ __pycache__/
 .mypy_cache/
 dist/
 *.egg-info/
-data/
+data/*
+!data/email/
+data/email/*
+!data/email/.gitkeep
