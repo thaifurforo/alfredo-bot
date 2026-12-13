@@ -9,7 +9,7 @@ on:
     - cron: "30 10 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   email:
@@ -61,6 +61,18 @@ jobs:
           out = Path(os.environ["RUNNER_TEMP"]) / "email-summary-line.txt"
           out.write_text(result.summary.strip() + "\n", encoding="utf-8")
           PY
+
+      - name: Commit summary state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/email/summary_state.json sites/email-summary/index.html
+          if git diff --cached --quiet; then
+            echo "No changes to summary state or summary page."
+            exit 0
+          fi
+          git commit -m "chore: update email summary state"
+          git push
 
       - name: Upload summary artifact
         uses: actions/upload-artifact@v4

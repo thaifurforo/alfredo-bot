@@ -76,7 +76,7 @@ Repository secrets:
 
 The Telegram text is one line: the job summary, a space, then `EMAIL_SUMMARY_URL`.
 
-Each Actions run starts with an empty `data/email/summary_state.json` (that file is gitignored). The published page contains important threads from that run only.
+After the email job, the workflow commits `data/email/summary_state.json` and `sites/email-summary/index.html` back to this private repository when either file changed, as `github-actions[bot]`. That keeps sequential summary IDs (`next_id`) continuous across runs. The commit is skipped when neither file changed. Cloudflare Pages deploy still runs after that commit when both Cloudflare secrets are set. The tracked state file starts as `{"next_id": 1, "items": []}`.
 
 ## 5. Cloudflare Pages
 
