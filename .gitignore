@@ -1,6 +1,9 @@
 .worktrees/
 .env
 .venv/
+client_secret.json
+token.json
+*-token.json
 __pycache__/
 *.py[cod]
 .pytest_cache/

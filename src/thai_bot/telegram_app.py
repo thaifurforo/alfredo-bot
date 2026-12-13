@@ -31,7 +31,7 @@ EMAIL_RUN_ERROR = (
 
 def start_text() -> str:
     return (
-        "Olá, sou o thai-bot (M1).\n"
+        "Olá, sou o thai-bot (M2).\n"
         "1. /ping — testa o bot\n"
         "2. /ollama — hello no LLM local\n"
         "3. /email — resumo dry-run do Gmail"
@@ -42,12 +42,28 @@ def ping_text() -> str:
     return "pong"
 
 
+def chat_allowed(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
+    """When TELEGRAM_CHAT_ID is set, ignore every other chat. Unset allows all."""
+    settings: Settings = context.application.bot_data["settings"]
+    configured = (settings.telegram_chat_id or "").strip()
+    if not configured:
+        return True
+    chat = update.effective_chat
+    if chat is None:
+        return False
+    return str(chat.id) == configured
+
+
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
     if update.message:
         await update.message.reply_text(start_text())
 
 
 async def cmd_ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
     if update.message:
         await update.message.reply_text(ping_text())
 
@@ -65,6 +81,8 @@ async def ollama_reply(settings: Settings) -> str:
 
 
 async def cmd_ollama(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
     settings: Settings = context.application.bot_data["settings"]
     if not update.message:
         return
@@ -109,10 +127,12 @@ def email_reply() -> str:
         return EMAIL_RUN_ERROR
     if not result.ok:
         return f"Falha no resumo de email: {result.summary}"
-    return result.summary
+    return f"dry-run: {result.summary}"
 
 
 async def cmd_email(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not chat_allowed(update, context):
+        return
     if update.message:
         await update.message.reply_text(email_reply())
 

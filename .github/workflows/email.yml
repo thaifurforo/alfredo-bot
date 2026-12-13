@@ -33,11 +33,11 @@ jobs:
           token_path="$RUNNER_TEMP/google-token.json"
           umask 077
           printf '%s' "$GOOGLE_TOKEN_JSON" > "$token_path"
-          echo "GOOGLE_TOKEN_FILE=$token_path" >> "$GITHUB_ENV"
 
       - name: Run email job
         env:
           GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+          GOOGLE_TOKEN_FILE: ${{ runner.temp }}/google-token.json
         run: |
           python <<'PY'
           import importlib.util
@@ -95,7 +95,7 @@ jobs:
             echo "::warning::Skipping Cloudflare Pages deploy; CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set."
             exit 0
           fi
-          npx --yes wrangler@4 pages deploy sites/email-summary --project-name=thai-bot-email-summary
+          npx --yes wrangler@4.173.1 pages deploy sites/email-summary --project-name=thai-bot-email-summary
 
       - name: Notify Telegram
         env:
@@ -119,5 +119,23 @@ jobs:
               os.environ["TELEGRAM_BOT_TOKEN"],
               os.environ["TELEGRAM_CHAT_ID"],
               f"{line} {url}",
+          )
+          PY
+
+      - name: Notify Telegram on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python <<'PY'
+          import os
+
+          from thai_bot.notify import send_telegram_message
+
+          send_telegram_message(
+              os.environ["TELEGRAM_BOT_TOKEN"],
+              os.environ["TELEGRAM_CHAT_ID"],
+              "Falha no resumo diário de email. Confira o GitHub Actions.",
           )
           PY
