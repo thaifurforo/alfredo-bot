@@ -2,7 +2,9 @@
 
 ## 1. Config
 
-Edit [config/financas.yaml](../config/financas.yaml): salário, fixas, caixinhas, cartão Marcos `5607`, query Gmail Nubank. Amounts are non-secret structure; tune to real values locally before relying on the panel.
+Edit [config/financas.yaml](../config/financas.yaml): salário, fixas, caixinhas, query Gmail Nubank. Amounts are non-secret structure; tune to real values locally before relying on the panel.
+
+**Cartões compartilhados (não ignore):** `marcos.split_card_last4` (ex. `5607`) e `marcos.split_card_tags` (ex. `thaicos`). Toda compra nesses cartões é 50/50: sua metade entra em gastos; a do Marcos em **a receber** (você paga a fatura inteira). Merchants 50/50 no cartão principal usam `split_patterns`. Deduplicar com Splitwise é M6.
 
 ## 2. Gmail readonly
 

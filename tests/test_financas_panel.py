@@ -7,7 +7,7 @@ from thai_bot.nubank_fatura import parse_nubank_fatura_text
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_build_month_snapshot_ignores_marcos_card_and_splits():
+def test_build_month_snapshot_splits_shared_cards():
     cfg = load_financas_config(ROOT / "config" / "financas.yaml")
     text = (ROOT / "fixtures" / "financas" / "nubank_fatura_sample.txt").read_text(
         encoding="utf-8"
@@ -15,12 +15,25 @@ def test_build_month_snapshot_ignores_marcos_card_and_splits():
     txs = parse_nubank_fatura_text(text, default_year=2025)
     snap = build_month_snapshot(cfg, txs, year=2025, month=11)
     assert snap["income_total"] == 8000.0
-    # Extra cartao 5607 ignored; ifood/uber half; padaria full
-    assert snap["variable_total"] == round(28.90 + 64.50 * 0.5 + 22.10 * 0.5, 2)
-    assert any(g["description"] == "Padaria Central" for g in snap["gastos"])
-    assert not any("Extra" in g["description"] for g in snap["gastos"])
-    assert snap["previsao_proximo"]["month"] == 12
-    assert "Minhas finanças" in render_financas_html(snap)
+    # padaria 100%; ifood/uber 50%; Extra 5607 50%; thaicos 50%
+    expected_var = round(
+        28.90 + 64.50 * 0.5 + 22.10 * 0.5 + 150.0 * 0.5 + 60.0 * 0.5, 2
+    )
+    assert snap["variable_total"] == expected_var
+    # Marcos share from variables only (fixas also contribute to a_receber)
+    var_marcos = round(64.50 * 0.5 + 22.10 * 0.5 + 150.0 * 0.5 + 60.0 * 0.5, 2)
+    fixed_marcos = round((300 + 150 + 100) * 0.5, 2)  # faxina, luz, internet
+    assert snap["a_receber_marcos"] == round(var_marcos + fixed_marcos, 2)
+    extra = next(g for g in snap["gastos"] if "Extra" in g["description"])
+    assert extra["her_share"] == 75.0
+    assert extra["marcos_share"] == 75.0
+    assert extra["shared_card"] is True
+    thaicos = next(g for g in snap["gastos"] if "Spot" in g["description"])
+    assert thaicos["her_share"] == 30.0
+    assert thaicos["shared_card"] is True
+    html = render_financas_html(snap)
+    assert "Minhas finanças" in html
+    assert "A receber do Marcos" in html
 
 
 def test_write_panel(tmp_path: Path):

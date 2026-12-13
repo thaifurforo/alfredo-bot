@@ -43,14 +43,20 @@ caixinhas:
     monthly_amount: 200.0
     rule: "meta anual"
 
+# Cartões 50/50: você paga a fatura inteira; sua metade entra nos gastos;
+# a metade do Marcos vai para "a receber" (Splitwise dedup em M6).
 marcos:
-  nubank_card_last4_ignore: "5607"
+  split_card_last4:
+    - "5607"
+  split_card_tags:
+    - thaicos
   default_split_ratio: 0.5
 
 nubank:
   gmail_query: "from:nubank subject:fatura newer_than:45d"
   lookback_days: 45
 
+# No cartão principal dela: merchants que também são 50/50
 split_patterns:
   - "ifood"
   - "uber"

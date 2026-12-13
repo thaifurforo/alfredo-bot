@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 
 from thai_bot.financas_config import FinancasConfig, FixedExpense
-from thai_bot.nubank_fatura import Transaction, filter_ignored_card
+from thai_bot.nubank_fatura import Transaction
 
 
 def _expense_active(expense: FixedExpense, year: int, month: int) -> bool:
@@ -27,6 +27,24 @@ def _is_split_desc(desc: str, config: FinancasConfig) -> bool:
     return False
 
 
+def _is_shared_card(tx: Transaction, config: FinancasConfig) -> bool:
+    """Marcos card (5607) / virtual thaicos: always 50/50; she pays bill, he owes half."""
+    if tx.card_last4 and tx.card_last4 in config.marcos.split_card_last4:
+        return True
+    tag = (tx.card_tag or "").casefold()
+    if tag and tag in config.marcos.split_card_tags:
+        return True
+    low = tx.description.casefold()
+    for t in config.marcos.split_card_tags:
+        if t and t in low:
+            return True
+    return False
+
+
+def _should_split(tx: Transaction, config: FinancasConfig) -> bool:
+    return _is_shared_card(tx, config) or _is_split_desc(tx.description, config)
+
+
 def build_month_snapshot(
     config: FinancasConfig,
     transactions: list[Transaction],
@@ -34,14 +52,12 @@ def build_month_snapshot(
     year: int,
     month: int,
 ) -> dict:
-    ignored_last4 = config.marcos.nubank_card_last4_ignore
-    txs = filter_ignored_card(transactions, ignored_last4)
-    month_txs = [t for t in txs if t.date.year == year and t.date.month == month]
+    month_txs = [
+        t for t in transactions if t.date.year == year and t.date.month == month
+    ]
 
     duvidas: list[dict] = []
-    for raw in transactions:
-        if (raw.card_last4 or "") == ignored_last4:
-            continue
+    for raw in month_txs:
         if raw.amount == 0:
             duvidas.append(
                 {
@@ -53,22 +69,29 @@ def build_month_snapshot(
 
     spends = [t for t in month_txs if t.amount < 0]
     credits = [t for t in month_txs if t.amount > 0]
+    ratio = config.marcos.default_split_ratio
 
     gastos = []
     variable_total = 0.0
+    a_receber = 0.0
     for t in spends:
-        split = _is_split_desc(t.description, config)
-        her_share = abs(t.amount) * (
-            config.marcos.default_split_ratio if split else 1.0
-        )
+        split = _should_split(t, config)
+        total = abs(t.amount)
+        her_share = total * (ratio if split else 1.0)
+        marcos_share = total - her_share if split else 0.0
         variable_total += her_share
+        a_receber += marcos_share
         gastos.append(
             {
                 "date": t.date.isoformat(),
                 "description": t.description,
-                "amount": round(abs(t.amount), 2),
+                "amount": round(total, 2),
                 "her_share": round(her_share, 2),
+                "marcos_share": round(marcos_share, 2),
                 "split_with_marcos": split,
+                "shared_card": _is_shared_card(t, config),
+                "card_last4": t.card_last4,
+                "card_tag": t.card_tag,
             }
         )
 
@@ -80,15 +103,16 @@ def build_month_snapshot(
             continue
         if not _expense_active(exp, year, month):
             continue
-        her = exp.amount * (
-            config.marcos.default_split_ratio if exp.split_with_marcos else 1.0
-        )
+        her = exp.amount * (ratio if exp.split_with_marcos else 1.0)
+        marcos_part = exp.amount - her if exp.split_with_marcos else 0.0
         fixed_total += her
+        a_receber += marcos_part
         fixed_items.append(
             {
                 "name": exp.name,
                 "amount": exp.amount,
                 "her_share": round(her, 2),
+                "marcos_share": round(marcos_part, 2),
                 "split_with_marcos": exp.split_with_marcos,
             }
         )
@@ -96,11 +120,8 @@ def build_month_snapshot(
     renda = [
         {"name": "salário líquido", "amount": config.income.salary_liquido},
     ]
-    # 13º / bônus only in December / March respectively when non-zero
     if month == 12 and config.income.decimo_terceiro:
-        renda.append(
-            {"name": "13º", "amount": config.income.decimo_terceiro}
-        )
+        renda.append({"name": "13º", "amount": config.income.decimo_terceiro})
     if month == 3 and config.income.bonus_marco:
         renda.append({"name": "bônus março", "amount": config.income.bonus_marco})
     for c in credits:
@@ -115,7 +136,6 @@ def build_month_snapshot(
             )
             continue
         if _is_card_payment(c.description):
-            # Fatura payment toward the bill — not personal income.
             continue
         renda.append({"name": c.description, "amount": c.amount})
 
@@ -140,6 +160,7 @@ def build_month_snapshot(
         "fixed_total": round(fixed_total, 2),
         "variable_total": round(variable_total, 2),
         "caixinhas_total": round(caixinhas_total, 2),
+        "a_receber_marcos": round(a_receber, 2),
         "gastos": gastos,
         "fixas": fixed_items,
         "renda": renda,
@@ -165,16 +186,18 @@ def _next_month(year: int, month: int) -> tuple[int, int]:
 
 
 def _forecast(config: FinancasConfig, year: int, month: int) -> dict:
+    ratio = config.marcos.default_split_ratio
     fixed_total = 0.0
+    a_receber = 0.0
     for exp in config.fixed_expenses:
         if exp.cadence != "monthly":
             continue
         if not _expense_active(exp, year, month):
             continue
-        her = exp.amount * (
-            config.marcos.default_split_ratio if exp.split_with_marcos else 1.0
-        )
+        her = exp.amount * (ratio if exp.split_with_marcos else 1.0)
         fixed_total += her
+        if exp.split_with_marcos:
+            a_receber += exp.amount - her
     renda = [{"name": "salário líquido", "amount": config.income.salary_liquido}]
     if month == 12 and config.income.decimo_terceiro:
         renda.append({"name": "13º", "amount": config.income.decimo_terceiro})
@@ -188,8 +211,9 @@ def _forecast(config: FinancasConfig, year: int, month: int) -> dict:
         "fixed_total": round(fixed_total, 2),
         "variable_total": 0.0,
         "caixinhas_total": round(caixinhas_total, 2),
+        "a_receber_marcos": round(a_receber, 2),
         "renda": renda,
-        "note": "previsão sem fatura variável ainda",
+        "note": "previsão sem fatura variável ainda; Splitwise ainda não cruzado",
     }
 
 
@@ -197,6 +221,7 @@ def render_financas_html(snapshot: dict) -> str:
     y, m = snapshot["year"], snapshot["month"]
     title = "Minhas finanças: gastos, renda e caixinhas"
     prev = snapshot.get("previsao_proximo") or {}
+    a_receber = float(snapshot.get("a_receber_marcos") or 0)
 
     def rows(items: list[dict], cols: list[tuple[str, str]]) -> str:
         if not items:
@@ -239,7 +264,9 @@ th {{ background: #efe8df; }}
 <li>Fixas (sua parte): R$ {snapshot["fixed_total"]:.2f}</li>
 <li>Variáveis (sua parte): R$ {snapshot["variable_total"]:.2f}</li>
 <li>Caixinhas: R$ {snapshot["caixinhas_total"]:.2f}</li>
+<li>A receber do Marcos: R$ {a_receber:.2f}</li>
 </ul>
+<p class="meta">Cartões 5607 / thaicos e itens 50/50: você paga o total; a metade dele entra em “a receber”. Cruzamento com Splitwise vem no M6 (evitar cobrança em dobro).</p>
 
 <h2>Renda</h2>
 <table>
@@ -251,17 +278,17 @@ th {{ background: #efe8df; }}
 
 <h2>Despesas fixas</h2>
 <table>
-<thead><tr><th>Nome</th><th>Valor</th><th>Sua parte</th><th>50/50</th></tr></thead>
+<thead><tr><th>Nome</th><th>Valor</th><th>Sua parte</th><th>Marcos</th><th>50/50</th></tr></thead>
 <tbody>
-{rows(snapshot.get("fixas") or [], [("name", ""), ("amount", ""), ("her_share", ""), ("split_with_marcos", "")])}
+{rows(snapshot.get("fixas") or [], [("name", ""), ("amount", ""), ("her_share", ""), ("marcos_share", ""), ("split_with_marcos", "")])}
 </tbody>
 </table>
 
 <h2>Gastos variáveis (Nubank)</h2>
 <table>
-<thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Sua parte</th><th>50/50</th></tr></thead>
+<thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Sua parte</th><th>Marcos</th><th>50/50</th></tr></thead>
 <tbody>
-{rows(snapshot.get("gastos") or [], [("date", ""), ("description", ""), ("amount", ""), ("her_share", ""), ("split_with_marcos", "")])}
+{rows(snapshot.get("gastos") or [], [("date", ""), ("description", ""), ("amount", ""), ("her_share", ""), ("marcos_share", ""), ("split_with_marcos", "")])}
 </tbody>
 </table>
 
@@ -278,6 +305,7 @@ th {{ background: #efe8df; }}
 <li>Renda: R$ {float(prev.get("income_total") or 0):.2f}</li>
 <li>Fixas: R$ {float(prev.get("fixed_total") or 0):.2f}</li>
 <li>Caixinhas: R$ {float(prev.get("caixinhas_total") or 0):.2f}</li>
+<li>A receber do Marcos (fixas): R$ {float(prev.get("a_receber_marcos") or 0):.2f}</li>
 <li>{escape(str(prev.get("note") or ""))}</li>
 </ul>
 
@@ -313,6 +341,7 @@ def write_panel(
                 "income_total": snap["income_total"],
                 "fixed_total": snap["fixed_total"],
                 "variable_total": snap["variable_total"],
+                "a_receber_marcos": snap.get("a_receber_marcos", 0),
                 "duvidas_count": len(snap.get("duvidas") or []),
             },
             ensure_ascii=False,

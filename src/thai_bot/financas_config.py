@@ -34,7 +34,10 @@ class Caixinha:
 
 @dataclass(frozen=True)
 class MarcosRules:
-    nubank_card_last4_ignore: str = "5607"
+    """Shared cards: her share in gastos; Marcos share in a_receber (she pays the bill)."""
+
+    split_card_last4: list[str] = field(default_factory=lambda: ["5607"])
+    split_card_tags: list[str] = field(default_factory=lambda: ["thaicos"])
     default_split_ratio: float = 0.5
 
 
@@ -84,13 +87,7 @@ def load_financas_config(path: Path | None = None) -> FinancasConfig:
         )
         for c in (raw.get("caixinhas") or [])
     ]
-    marcos_raw = raw.get("marcos") or {}
-    marcos = MarcosRules(
-        nubank_card_last4_ignore=str(
-            marcos_raw.get("nubank_card_last4_ignore", "5607")
-        ),
-        default_split_ratio=float(marcos_raw.get("default_split_ratio", 0.5)),
-    )
+    marcos = _load_marcos(raw.get("marcos") or {})
     nubank_raw = raw.get("nubank") or {}
     nubank = NubankSource(
         gmail_query=str(
@@ -108,4 +105,25 @@ def load_financas_config(path: Path | None = None) -> FinancasConfig:
         marcos=marcos,
         nubank=nubank,
         split_patterns=patterns,
+    )
+
+
+def _load_marcos(marcos_raw: dict) -> MarcosRules:
+    last4s: list[str] = []
+    if marcos_raw.get("split_card_last4"):
+        last4s = [str(x).strip() for x in marcos_raw["split_card_last4"] if str(x).strip()]
+    elif marcos_raw.get("nubank_card_last4_ignore"):
+        # Legacy key: was "ignore"; now means shared 50/50 card.
+        last4s = [str(marcos_raw["nubank_card_last4_ignore"]).strip()]
+    else:
+        last4s = ["5607"]
+    tags = [
+        str(t).strip().casefold()
+        for t in (marcos_raw.get("split_card_tags") or ["thaicos"])
+        if str(t).strip()
+    ]
+    return MarcosRules(
+        split_card_last4=last4s,
+        split_card_tags=tags,
+        default_split_ratio=float(marcos_raw.get("default_split_ratio", 0.5)),
     )

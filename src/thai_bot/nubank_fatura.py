@@ -27,7 +27,7 @@ _LINE_RE = re.compile(
     r"(?P<day>\d{1,2})\s+(?P<mon>[A-Za-zçÇ]{3})\s+"
     r"(?P<desc>.+?)\s+"
     r"(?P<minus>-\s*)?R\$\s*(?P<amount>\d+[.,]\d{2})"
-    r"(?:\s+cartao\s+(?P<last4>\d{4}))?",
+    r"(?:\s+cartao\s+(?P<card>\d{4}|[A-Za-z][\w-]*))?",
     re.IGNORECASE,
 )
 
@@ -38,6 +38,7 @@ class Transaction:
     description: str
     amount: float
     card_last4: str | None = None
+    card_tag: str | None = None
 
 
 def parse_nubank_fatura_text(
@@ -69,22 +70,34 @@ def parse_nubank_fatura_text(
             amount = abs_amount
         else:
             amount = -abs_amount
+        last4, tag = _card_fields(m.group("card"))
         out.append(
             Transaction(
                 date=date(year, mon, day),
                 description=desc,
                 amount=amount,
-                card_last4=m.group("last4"),
+                card_last4=last4,
+                card_tag=tag,
             )
         )
     return out
 
 
 def filter_ignored_card(txs: list[Transaction], last4: str) -> list[Transaction]:
+    """Legacy helper: drop txs with this last4. Prefer shared-card split in panel."""
     last4 = (last4 or "").strip()
     if not last4:
         return list(txs)
     return [t for t in txs if (t.card_last4 or "") != last4]
+
+
+def _card_fields(raw: str | None) -> tuple[str | None, str | None]:
+    if not raw:
+        return None, None
+    raw = raw.strip()
+    if raw.isdigit() and len(raw) == 4:
+        return raw, None
+    return None, raw.casefold()
 
 
 def _looks_like_csv(text: str) -> bool:
@@ -101,10 +114,20 @@ def _parse_csv(text: str) -> list[Transaction]:
         desc = (row.get("title") or row.get("description") or "").strip()
         raw_amount = (row.get("amount") or "0").strip().replace(",", ".")
         last4 = (row.get("card_last4") or row.get("last4") or "").strip() or None
+        tag = (row.get("card_tag") or "").strip().casefold() or None
+        if last4 and not last4.isdigit():
+            tag = last4.casefold()
+            last4 = None
         dt = datetime.strptime(raw_date, "%Y-%m-%d").date()
         amount = float(raw_amount)
         out.append(
-            Transaction(date=dt, description=desc, amount=amount, card_last4=last4)
+            Transaction(
+                date=dt,
+                description=desc,
+                amount=amount,
+                card_last4=last4,
+                card_tag=tag,
+            )
         )
     return out
 

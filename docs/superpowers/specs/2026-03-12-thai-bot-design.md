@@ -159,7 +159,7 @@ fixtures/<name>/  # dados sintéticos ou anonimizados
 
 **Purpose:** Manter um único painel “Minhas finanças: gastos, renda e caixinhas” (real do mês + previsão do mês seguinte).
 
-**Config (YAML, not LLM):** salário líquido, 13º, bônus março, aportes Tesouro, caixinhas e regras de uso, despesas fixas (personal, faxina/Larissa + Splitwise, psicóloga quinzenal a partir de 2026-12-02, inglês, luz 50/50, internet Vero, celular Vivo), regras Marcos (50/50, cartão adicional Nubank final 5607 não conta como consumo dela), Pix pequenos = rateio streaming (não renda).
+**Config (YAML, not LLM):** salário líquido, 13º, bônus março, aportes Tesouro, caixinhas e regras de uso, despesas fixas (personal, faxina/Larissa + Splitwise, psicóloga quinzenal a partir de 2026-12-02, inglês, luz 50/50, internet Vero, celular Vivo), regras Marcos (50/50; cartão adicional Nubank final 5607 e cartão virtual thaicos = split: metade dela nos gastos, metade dele em “a receber” — ela paga a fatura inteira; depois cruzar Splitwise sem duplicar), Pix pequenos = rateio streaming (não renda).
 
 **Gmail read-only sources:** faturas Nubank, Itaú, Amazon Bradescard (PDF senha em secret), Mercado Pago (+ e-mails de pedidos ML), extrato Nubank quando enviado.
 
