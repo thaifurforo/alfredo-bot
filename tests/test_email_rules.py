@@ -14,24 +14,24 @@ from alfredo.email_rules import (
 RULES = load_rules(Path("jobs/email/patterns.yaml"))
 
 
-def test_github_archives():
+def test_notify_archives():
     msg = EmailMessageView(
-        id="1", thread_id="t1", from_addr="noreply@github.com",
-        subject="[GitHub] Something", snippet="", label_ids=[], internal_date=0,
+        id="1", thread_id="t1", from_addr="notify@example.com",
+        subject="[Notice] Something", snippet="", label_ids=[], internal_date=0,
     )
     action = classify(msg, RULES)
     assert action.kind == "archive_label"
-    assert action.label == "Dev/GitHub"
+    assert action.label == "Updates"
 
 
-def test_contabilizei_important():
+def test_bills_sender_important():
     msg = EmailMessageView(
-        id="2", thread_id="t2", from_addr="naoresponda@contabilizei.com.br",
+        id="2", thread_id="t2", from_addr="bills@example.com",
         subject="Example, aqui está sua nota", snippet="", label_ids=[], internal_date=0,
     )
     action = classify(msg, RULES)
     assert action.kind == "important_keep"
-    assert action.label == "Finanças/Contas"
+    assert action.label == "Bills"
 
 
 def test_unknown_skips():
@@ -53,15 +53,11 @@ def _pattern_msg(from_addr: str, subject: str, age_days: float | None) -> EmailM
     ("from_addr", "subject", "age_days", "kind", "label", "category"),
     [
         (
-            "support@duolingo.com", "Duolingo Update", None,
-            "important_keep", "Suportes", "duolingo",
+            "alerts@example.com", "Account notice", None,
+            "important_keep", "Support", "account",
         ),
         (
-            "OLX <contato@olx.com.br>", "Você recebeu uma mensagem", None,
-            "important_keep", None, None,
-        ),
-        (
-            "Enjoei <vendas@enjoei.com.br>", "Nova pergunta", None,
+            "Shop <hello@market.example>", "Você recebeu uma mensagem", None,
             "important_keep", None, None,
         ),
         (
@@ -70,27 +66,27 @@ def _pattern_msg(from_addr: str, subject: str, age_days: float | None) -> EmailM
         ),
         (
             "banco@cobranca.com", "Sua fatura a pagar", None,
-            "important_keep", "Finanças/Contas", "order_receipt",
+            "important_keep", "Bills", "order_receipt",
         ),
         (
-            "hello@duolingo.com", "Your weekly progress", 2,
-            "archive_label", "Duolingo/Progresso", "duolingo",
+            "digest@example.com", "Your weekly progress", 2,
+            "archive_label", "Reports", "account",
         ),
         (
-            "Laurinha Lero <news@laurinha.com>", "Edição da semana", None,
-            "archive_label", "Newsletter", "laurinha",
+            "Weekly <news@news.example>", "Edição da semana", None,
+            "archive_label", "Newsletter", "newsletter",
         ),
         (
             "loja@shop.com", "Código de rastreio BR123", None,
-            "archive_label", "Compras/Pedidos", "order_receipt",
+            "archive_label", "Purchases", "order_receipt",
         ),
         (
             "loja@shop.com", "Fatura paga", None,
-            "archive_label", "Finanças/Contas", "order_receipt",
+            "archive_label", "Bills", "order_receipt",
         ),
         (
             "help@loja.com", "Ticket de suporte 4412", None,
-            "archive_label", "Suportes", None,
+            "archive_label", "Support", None,
         ),
         (
             "promo@loja.com", "Oferta da semana", 3,
@@ -113,15 +109,15 @@ def _pattern_msg(from_addr: str, subject: str, age_days: float | None) -> EmailM
             "trash", None, "promo",
         ),
         (
-            "Duolingo <hello@duolingo.com>", "Don't lose your streak", 8,
+            "digest@example.com", "Don't lose your streak", 8,
             "trash", None, "promo",
         ),
         (
-            "Duolingo <hello@duolingo.com>", "Upgrade to Super", 10,
+            "digest@example.com", "Please upgrade your plan", 10,
             "trash", None, "promo",
         ),
         (
-            "Duolingo <hello@duolingo.com>", "Don't lose your streak", 2,
+            "digest@example.com", "Don't lose your streak", 2,
             "skip", None, None,
         ),
     ],
@@ -138,7 +134,7 @@ def test_m3_patterns_classify_representative_messages(
 def test_display_name_does_not_hide_the_real_address():
     msg = EmailMessageView(
         id="4", thread_id="t4",
-        from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
+        from_addr="Billing <bills@example.com>",
         subject="nota", snippet="", label_ids=[], internal_date=0,
     )
     action = classify(msg, RULES)
@@ -149,36 +145,36 @@ def test_display_name_with_attacker_address_does_not_match():
     """Trusted address in the display name must not satisfy from_contains."""
     msg = EmailMessageView(
         id="5", thread_id="t5",
-        from_addr='"noreply@github.com" <attacker@evil.com>',
+        from_addr='"noreply@example.com" <attacker@evil.com>',
         subject="Please review this invoice",
         snippet="", label_ids=[], internal_date=0,
     )
     assert classify(msg, RULES).kind == "skip"
-    assert from_contains_matches(msg.from_addr, "noreply@github.com") is False
+    assert from_contains_matches(msg.from_addr, "noreply@example.com") is False
 
 
 def test_full_address_rule_is_exact_not_a_substring():
     msg = EmailMessageView(
-        id="6", thread_id="t6", from_addr="evil-noreply@github.com",
+        id="6", thread_id="t6", from_addr="evil-noreply@example.com",
         subject="hello", snippet="", label_ids=[], internal_date=0,
     )
-    assert from_contains_matches(msg.from_addr, "noreply@github.com") is False
+    assert from_contains_matches(msg.from_addr, "noreply@example.com") is False
     assert classify(msg, RULES).kind == "skip"
 
 
 def test_rule_without_at_matches_address_substring_only():
     rules = [{
-        "from_contains": "github.com",
+        "from_contains": "example.com",
         "kind": "archive_label",
-        "label": "Dev/GitHub",
+        "label": "Updates",
         "reason": "domain",
     }]
     spoof = EmailMessageView(
-        id="7", thread_id="t7", from_addr="github.com <a@evil.com>",
+        id="7", thread_id="t7", from_addr="example.com <a@evil.com>",
         subject="x", snippet="", label_ids=[], internal_date=0,
     )
     real = EmailMessageView(
-        id="8", thread_id="t8", from_addr="Bot <noreply@github.com>",
+        id="8", thread_id="t8", from_addr="Bot <noreply@example.com>",
         subject="x", snippet="", label_ids=[], internal_date=0,
     )
     assert classify(spoof, rules).kind == "skip"
@@ -248,19 +244,19 @@ def test_age_gate_uses_internal_date_and_injected_now():
 
 def test_age_gate_still_rejects_display_name_spoof():
     rules = [{
-        "from_contains": "noreply@github.com",
+        "from_contains": "noreply@example.com",
         "min_age_days": 7,
         "kind": "trash",
         "reason": "old github",
     }]
     msg = EmailMessageView(
         id="s", thread_id="ts",
-        from_addr='"noreply@github.com" <attacker@evil.com>',
+        from_addr='"noreply@example.com" <attacker@evil.com>',
         subject="Oferta", snippet="", label_ids=[], internal_date=0,
         age_days=30,
     )
     assert classify(msg, rules).kind == "skip"
-    assert from_contains_matches(msg.from_addr, "noreply@github.com") is False
+    assert from_contains_matches(msg.from_addr, "noreply@example.com") is False
 
 
 def test_classify_copies_category_onto_the_action():
@@ -307,32 +303,19 @@ def test_trash_forbidden_for_order_or_fatura_keywords_in_subject(subject):
     assert is_trash_forbidden(_view(subject=subject), _trash()) is True
 
 
-def test_trash_forbidden_for_laurinha_in_sender_or_subject():
-    sender = _view(from_addr="Laurinha Lero <news@example.com>", subject="Oi")
-    titled = _view(subject="Edição da Laurinha")
-    assert is_trash_forbidden(sender, _trash()) is True
-    assert is_trash_forbidden(titled, _trash()) is True
-
-
-@pytest.mark.parametrize("category", ["order_receipt", "laurinha", "duolingo"])
+@pytest.mark.parametrize("category", ["order_receipt", "newsletter", "account"])
 def test_trash_forbidden_for_protected_categories(category):
     msg = _view(from_addr="promo@loja.com", subject="Oferta")
     assert is_trash_forbidden(msg, _trash(category)) is True
 
 
-def test_untagged_duolingo_sender_trash_is_forbidden():
-    msg = _view(
-        from_addr="Duolingo <hello@duolingo.com>",
-        subject="Keep your streak",
-    )
-    assert is_trash_forbidden(msg, _trash(None)) is True
+def test_uncategorized_sender_may_be_trashed():
+    msg = _view(from_addr="digest@example.com", subject="Keep your streak")
+    assert is_trash_forbidden(msg, _trash(None)) is False
 
 
-def test_duolingo_marketing_tagged_promo_may_be_trashed():
-    msg = _view(
-        from_addr="Duolingo <hello@duolingo.com>",
-        subject="Upgrade to Super",
-    )
+def test_promo_category_may_be_trashed():
+    msg = _view(from_addr="digest@example.com", subject="Upgrade your plan")
     assert is_trash_forbidden(msg, _trash("promo")) is False
 
 
@@ -343,16 +326,16 @@ def test_old_promo_trash_ignores_keywords_that_are_only_in_the_snippet():
 def test_archive_of_a_fatura_is_not_a_forbidden_trash():
     action = RuleAction(
         kind="archive_label",
-        label="Finanças/Contas",
+        label="Bills",
         reason="fatura",
         category="order_receipt",
     )
     assert is_trash_forbidden(_view(subject="Sua fatura"), action) is False
 
 
-def test_duolingo_display_name_spoof_is_not_mass_trash():
+def test_display_name_does_not_protect_trash():
     msg = _view(
-        from_addr='"hello@duolingo.com" <attacker@evil.com>',
+        from_addr='"billing@example.com" <attacker@evil.com>',
         subject="Oferta",
     )
     assert is_trash_forbidden(msg, _trash(None)) is False
@@ -454,16 +437,6 @@ def test_plain_cupom_is_still_old_promo_trash():
 ])
 def test_trash_forbidden_for_fiscal_bill_and_debt_keywords(subject):
     assert is_trash_forbidden(_view(subject=subject), _trash(None)) is True
-
-
-def test_trash_forbidden_for_contabilizei_in_from_or_subject_without_category():
-    sender = _view(
-        from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
-        subject="Oferta",
-    )
-    titled = _view(from_addr="nota@loja.com", subject="Mensagem da Contabilizei")
-    assert is_trash_forbidden(sender, _trash(None)) is True
-    assert is_trash_forbidden(titled, _trash("promo")) is True
 
 
 def test_trash_forbidden_for_vencimento_or_fatura_in_the_from_line():

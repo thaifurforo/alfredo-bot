@@ -30,7 +30,7 @@ def test_append_important_persists_category_on_the_item_and_state():
     state = {"next_id": 1, "items": []}
     item = append_important(
         state, thread_id="t1", message_id="m1", from_addr="a@b.com",
-        subject="Sua nota", reason="Nota Contabilizei", label="Finanças/Contas",
+        subject="Sua nota", reason="Invoice", label="Bills",
         category="order_receipt",
     )
     assert item.category == "order_receipt"

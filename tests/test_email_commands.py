@@ -89,23 +89,16 @@ def test_apply_trash_skips_forbidden_and_trashes_the_rest():
     state = _state(
         _item(3, subject="Oferta da loja", message_id="m3"),
         _item(7, subject="Sua fatura vence", message_id="m7"),
-        _item(8, from_addr="Laurinha Lero <news@example.com>", message_id="m8"),
-        _item(9, from_addr="Duolingo <hello@duolingo.com>", message_id="m9"),
-        _item(
-            10,
-            from_addr="Duolingo <hello@duolingo.com>",
-            subject="Upgrade",
-            message_id="m10",
-            category="promo",
-        ),
+        _item(8, subject="Edição semanal", message_id="m8", category="newsletter"),
+        _item(10, subject="Upgrade", message_id="m10", category="promo"),
     )
     gmail = FakeGmail([])
     reply = apply_commands(
-        parse_email_commands("apaga 3, 7, 8, 9 e 10"),
+        parse_email_commands("apaga 3, 7, 8 e 10"),
         state=state,
         gmail=gmail,
     )
-    assert reply == "apagado: 3, 10; não apaguei 7, 8, 9 (protegido)"
+    assert reply == "apagado: 3, 10; não apaguei 7, 8 (protegido)"
     assert gmail.events == [
         ("trash_message", "m3"),
         ("trash_message", "m10"),
@@ -115,7 +108,6 @@ def test_apply_trash_skips_forbidden_and_trashes_the_rest():
         3: "apagado",
         7: "em aberto",
         8: "em aberto",
-        9: "em aberto",
         10: "apagado",
     }
 
@@ -151,14 +143,9 @@ def test_apply_trash_respects_persisted_category_without_subject_keywords():
     assert statuses == {3: "em aberto", 4: "apagado"}
 
 
-def test_apply_trash_refuses_contabilizei_and_vencimento_without_category():
+def test_apply_trash_refuses_bill_words_without_category():
     state = _state(
-        _item(
-            1,
-            from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
-            subject="Sua nota",
-            message_id="m1",
-        ),
+        _item(1, from_addr="Billing <bills@example.com>", subject="Nota fiscal", message_id="m1"),
         _item(2, subject="Aviso de vencimento", message_id="m2"),
         _item(3, subject="Fatura do cartão", message_id="m3"),
         _item(4, subject="Oferta da loja", message_id="m4"),

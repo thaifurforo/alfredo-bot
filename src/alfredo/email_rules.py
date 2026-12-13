@@ -30,8 +30,8 @@ _ORDER_SUBJECT = re.compile(
     r")"
 )
 # From or subject, even when the summary row has no category.
-_BILL_CONTEXT = re.compile(r"(?i)(?:contabilizei|\bvencimentos?\b|\bfaturas?\b)")
-_PROTECTED_CATEGORIES = frozenset({"order_receipt", "laurinha", "duolingo"})
+_BILL_CONTEXT = re.compile(r"(?i)(?:\bvencimentos?\b|\bfaturas?\b)")
+_PROTECTED_CATEGORIES = frozenset({"order_receipt", "newsletter", "account"})
 
 
 @dataclass(frozen=True)
@@ -156,16 +156,7 @@ def is_trash_forbidden(msg: EmailMessageView, action: RuleAction) -> bool:
     if _ORDER_SUBJECT.search(subject):
         return True
     blob = f"{msg.from_addr or ''}\n{subject}"
-    if _BILL_CONTEXT.search(blob):
-        return True
-    if "laurinha" in blob.casefold():
-        return True
-    return not category and _is_duolingo_address(msg.from_addr)
-
-
-def _is_duolingo_address(from_addr: str) -> bool:
-    _display, address = parseaddr(from_addr or "")
-    return address.strip().casefold().endswith("@duolingo.com")
+    return bool(_BILL_CONTEXT.search(blob))
 
 
 def _rule_category(rule: dict) -> str | None:

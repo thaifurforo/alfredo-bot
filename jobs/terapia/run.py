@@ -57,7 +57,7 @@ def run(ctx: JobContext) -> JobResult:
     dry_run = ctx.dry_run or bool(ctx.config.get("dry_run"))
 
     lookback = int(config.get("lookback_days", 60))
-    from_addr = config.get("from_addr", "naoresponda@contabilizei.com.br")
+    from_addr = config.get("from_addr", "billing@example.com")
     price = float(config.get("session_price_reais", 150.0))
     query = f"from:{from_addr} newer_than:{lookback}d"
 

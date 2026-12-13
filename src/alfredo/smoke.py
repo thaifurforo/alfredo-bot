@@ -40,7 +40,7 @@ class _FakeTerapiaGmail:
             EmailMessageView(
                 id="smoke1",
                 thread_id="t1",
-                from_addr="naoresponda@contabilizei.com.br",
+                from_addr="billing@example.com",
                 subject="NF",
                 snippet="",
                 label_ids=[],
@@ -85,7 +85,7 @@ def run_smoke() -> int:
         '<a href="https://nfe.prefeitura.sp.gov.br/contribuinte/notaprint.aspx'
         '?inscricao=1&nf=2&verificacao=ABC">x</a>'
     )
-    pdf_text = b"Datas dos atendimentos: 05/11/2025\nValor R$ 150,00\n"
+    pdf_text = b"Datas dos atendimentos: 05/11/2025\nValor R$ 100,00\n"
     from alfredo.drive_client import FakeDrive
 
     drive = FakeDrive(root_id="smoke-root")
@@ -98,6 +98,7 @@ def run_smoke() -> int:
                 "gmail": _FakeTerapiaGmail(body),
                 "download": lambda _url: pdf_text,
                 "extract_text": lambda b: b.decode("utf-8"),
+                "config_path": ROOT / "config" / "examples" / "terapia.yaml",
             },
         )
     )

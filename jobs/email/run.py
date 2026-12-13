@@ -30,8 +30,6 @@ from alfredo.jobs.base import JobContext, JobResult
 # Archiving only drops INBOX via archive_message; the UNREAD label stays.
 # Trash moves the message; it does not delete it. Do not read the body.
 
-_JOB_DIR = Path(__file__).resolve().parent
-
 
 class _LiveGmail:
     """Module helpers need a service; tests inject an object with the same methods."""
@@ -95,7 +93,11 @@ def _gmail_for(ctx: JobContext):
 
 
 def run(ctx: JobContext) -> JobResult:
-    patterns_path = Path(ctx.config.get("patterns_path") or _JOB_DIR / "patterns.yaml")
+    from alfredo.config_paths import resolve_patterns_file
+
+    patterns_path = resolve_patterns_file(
+        "email.yaml", ctx.config.get("patterns_path")
+    )
     state_path = Path(
         ctx.config.get("state_path") or ROOT / "data" / "email" / "summary_state.json"
     )

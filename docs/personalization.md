@@ -9,7 +9,8 @@ alfredo-bot-config/
   config/
     financas.yaml
     terapia.yaml
-  patterns/          # optional overrides
+  patterns/
+    email.yaml
   data/              # optional Splitwise CSV
   README.md
 ```
@@ -18,10 +19,18 @@ Start from [`config/examples/`](../config/examples/).
 
 ## How Alfredo finds YAML
 
+**Job config** (`financas.yaml`, `terapia.yaml`):
+
 1. Explicit `config_path` on the job context (tests)
 2. `$ALFREDO_CONFIG_ROOT/config/<name>.yaml`
 3. `config/local/<name>.yaml` (gitignored)
 4. `config/examples/<name>.yaml`
+
+**Email patterns** (`email.yaml`):
+
+1. Explicit path on the job context
+2. `$ALFREDO_CONFIG_ROOT/patterns/email.yaml`
+3. `jobs/email/patterns.yaml` (generic example in this repo)
 
 Local: put this in the app `.env` (gitignored):
 

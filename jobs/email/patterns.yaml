@@ -1,159 +1,113 @@
-# First matching rule wins. from_contains compares the parsed address
-# (case-insensitive). A value with @ must equal that address. A value
-# without @ is a substring of the address only. Display names are ignored.
-# match: any means from OR subject_regex. Default match is all (AND).
-# Body is never read.
-#
-# Unmatched mail stays skip (M2): left as-is, no label and no trash.
-# That includes personal mail and senders with no rule yet.
-# Age gates use days: min_age_days is inclusive (>=), max_age_days is
-# exclusive (<). Unknown age (no age_days and internal_date <= 0) does
-# not match a gated rule, so it falls through.
-# Only new label this file may name: Duolingo/Progresso.
-# Other labels already exist: Finanças/Contas, Suportes, Dev/GitHub,
-# Newsletter, Compras/Pedidos. OLX, Enjoei, and security stay unread
-# with no new label.
+# Example inbox rules. Copy to alfredo-bot-config as patterns/email.yaml
+# and replace senders, labels, and subjects with your own.
+# First matching rule wins. from_contains matches the address, not the display name.
+# A value with @ must equal the address. A value without @ is a substring of it.
+# match: any means from OR subject. Default is all (AND). Body is never read.
+# Unmatched mail is left as-is. min_age_days is inclusive; max_age_days is exclusive.
 
-# --- important_keep: stay unread in the inbox ---
+# --- keep unread in the inbox ---
 
-- from_contains: naoresponda@contabilizei.com.br
+- from_contains: bills@example.com
   kind: important_keep
-  label: Finanças/Contas
-  reason: Nota Contabilizei
+  label: Bills
+  reason: Invoice
   category: order_receipt
 
-- from_contains: support@duolingo.com
+- from_contains: alerts@example.com
   kind: important_keep
-  label: Suportes
-  reason: Duolingo Update
-  category: duolingo
+  label: Support
+  reason: Account notice
+  category: account
 
-# Address substring, not the display name.
-- from_contains: olx.com
+- from_contains: market.example
   kind: important_keep
-  reason: Mensagem OLX
+  reason: Marketplace message
 
-- from_contains: enjoei.com
+- subject_regex: '(?i)(alerta de seguran[cç]a|security alert|login suspeito)'
   kind: important_keep
-  reason: Mensagem Enjoei
+  reason: Security alert
 
-# Conservative subject list (security / alertas only):
-#   alerta de segurança, security alert, login suspeito, atividade suspeita
-- subject_regex: '(?i)(alerta de seguran[cç]a|security alert|login suspeito|atividade suspeita)'
-  kind: important_keep
-  reason: Alerta de segurança
-
-# Bills still to pay. Do not use a bare "fatura" here — "fatura paga"
-# is archived below. List: vencimento, fatura a pagar, boleto em aberto,
-# conta a pagar, a vencer.
 - subject_regex: '(?i)(vencimento|fatura a pagar|boleto em aberto|conta a pagar|a vencer)'
   kind: important_keep
-  label: Finanças/Contas
-  reason: Fatura a pagar
+  label: Bills
+  reason: Bill due
   category: order_receipt
 
-# --- archive_label: label and archive, still unread ---
+# --- label and archive ---
 
-- from_contains: noreply@github.com
-  subject_regex: '(?i)\[GitHub\]'
+- from_contains: notify@example.com
+  subject_regex: '(?i)\[Notice\]'
   match: any
   kind: archive_label
-  label: Dev/GitHub
-  reason: GitHub notification
+  label: Updates
+  reason: Notification
 
-# Progress only. Streak and lesson reminders are not progress; old ones
-# are trashed further down. Both from and subject must match.
-- from_contains: hello@duolingo.com
-  subject_regex: '(?i)\b(progresso|progress|weekly report|relat[oó]rio semanal)\b'
+- from_contains: digest@example.com
+  subject_regex: '(?i)\b(progress|weekly report|relat[oó]rio semanal)\b'
   kind: archive_label
-  label: Duolingo/Progresso
-  reason: Duolingo progress
-  category: duolingo
+  label: Reports
+  reason: Weekly report
+  category: account
 
-# Address substring "laurinha" or the name in the subject.
-- from_contains: laurinha
-  subject_regex: '(?i)laurinha(\s+lero)?'
-  match: any
+- from_contains: news.example
   kind: archive_label
   label: Newsletter
-  reason: Laurinha Lero
-  category: laurinha
+  reason: Newsletter
+  category: newsletter
 
-# Confirmations and tracking. List: pedido confirmado, confirmação de
-# pedido, confirmação de compra, order confirmed, código de rastreio,
-# rastreamento, tracking number.
 - subject_regex: '(?i)(pedido confirmado|confirma[cç][aã]o de (pedido|compra)|order confirmed|c[oó]digo de rastreio|rastreamento|tracking number)'
   kind: archive_label
-  label: Compras/Pedidos
-  reason: Confirmação ou rastreio
+  label: Purchases
+  reason: Order or tracking
   category: order_receipt
 
-# Paid bills and receipts. List: fatura paga, pagamento confirmado,
-# pagamento recebido, recibo de pagamento, comprovante de pagamento.
 - subject_regex: '(?i)(fatura paga|pagamento confirmado|pagamento recebido|recibo de pagamento|comprovante de pagamento)'
   kind: archive_label
-  label: Finanças/Contas
-  reason: Fatura paga
+  label: Bills
+  reason: Paid bill
   category: order_receipt
 
-# Support desks by subject, not a new label. List: ticket de suporte,
-# chamado de suporte, solicitação de suporte.
 - subject_regex: '(?i)(ticket de suporte|chamado de suporte|solicita[cç][aã]o de suporte)'
   kind: archive_label
-  label: Suportes
-  reason: Suporte
+  label: Support
+  reason: Support
 
-# --- skip: promotions younger than 7 days stay as-is ---
-# Keep this subject list in sync with the old-promo trash rule.
-# Day 7 does not match max_age_days, so it falls through to trash.
-# Not a promotion when the subject also has a bill or tax document:
-# fiscal, nfc-e, boleto, fatura, imposto, vencimento, nfe / nf-e, nota fiscal.
+# --- promotions: skip while fresh, trash after 7 days ---
+# Subjects that also mention a bill or tax document are excluded.
 
 - subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
   max_age_days: 7
   kind: skip
-  reason: Promoção recente
+  reason: Recent promotion
   category: promo
-
-# --- trash: only after 7 days (min_age_days is inclusive) ---
-# Duolingo trash is category promo on purpose. category duolingo would
-# trip the mass-delete guard. Untagged Duolingo mail is not trashed.
-# Same bill/tax exclusion as the young-promo skip rule above.
 
 - subject_regex: '(?i)^(?!.*(?:nota\s+fiscal|nfc-e|\bfiscal\b|\bboletos?\b|\bfaturas?\b|\bimpostos?\b|\bvencimentos?\b|\bnf-?e\b)).*\b(ofertas?|promo[cç][oõ]es?|descontos?|cupom|black friday|%\s*off)\b'
   min_age_days: 7
   kind: trash
-  reason: Promoção antiga
+  reason: Old promotion
   category: promo
 
 - subject_regex: '(?i)(c[oó]digo de verifica[cç][aã]o|verification code|c[oó]digo de acesso)'
   min_age_days: 7
   kind: trash
-  reason: Código de verificação antigo
+  reason: Old verification code
   category: verification
 
 - subject_regex: '(?i)(alerta de vagas|vagas de emprego|job alerts?|nova vaga)'
   min_age_days: 7
   kind: trash
-  reason: Alerta de vagas antigo
+  reason: Old job alert
   category: job_alert
 
 - subject_regex: '(?i)\b(jogos? gr[aá]tis|free games?)\b'
   min_age_days: 7
   kind: trash
-  reason: Jogo grátis antigo
+  reason: Old free-game mail
   category: promo
 
-- from_contains: hello@duolingo.com
-  subject_regex: '(?i)\b(streak|sequ[eê]ncia|li[cç][aã]o|lesson)\b'
+- from_contains: digest@example.com
+  subject_regex: '(?i)\b(streak|reminder|lembrete|upgrade|assine)\b'
   min_age_days: 7
   kind: trash
-  reason: Lembrete antigo Duolingo
-  category: promo
-
-- from_contains: hello@duolingo.com
-  subject_regex: '(?i)\b(upgrade|super duolingo|assine)\b'
-  min_age_days: 7
-  kind: trash
-  reason: Marketing Duolingo antigo
+  reason: Old marketing reminder
   category: promo

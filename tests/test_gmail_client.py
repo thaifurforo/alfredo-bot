@@ -28,7 +28,7 @@ UNREAD_MESSAGE = {
     "internalDate": "1700000000000",
     "payload": {
         "headers": [
-            {"name": "From", "value": "Contabilizei <naoresponda@contabilizei.com.br>"},
+            {"name": "From", "value": "Billing <bills@example.com>"},
             {"name": "Subject", "value": "Nota fiscal"},
             {"name": "Date", "value": "Fri, 1 Dec 2023 00:00:00 +0000"},
         ]
@@ -42,7 +42,7 @@ def test_message_dict_to_view_maps_gmail_payload(monkeypatch):
     assert view == EmailMessageView(
         id="18c0abc",
         thread_id="18c0thr",
-        from_addr="Contabilizei <naoresponda@contabilizei.com.br>",
+        from_addr="Billing <bills@example.com>",
         subject="Nota fiscal",
         snippet="Sua nota fiscal",
         label_ids=["INBOX", "UNREAD"],

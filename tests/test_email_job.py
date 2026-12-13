@@ -141,9 +141,9 @@ class FakeGmail:
 
 def test_run_applies_two_rules_and_writes_summary(tmp_path):
     messages = [
-        _view("g1", "tg1", "noreply@github.com", "Build failed"),
-        _view("c1", "tc1", "naoresponda@contabilizei.com.br", "Example, aqui está sua nota"),
-        _view("c2", "tc2", "Naoresponda@Contabilizei.com.br", "nota 2"),
+        _view("g1", "tg1", "notify@example.com", "[Notice] Build failed"),
+        _view("c1", "tc1", "bills@example.com", "Example, aqui está sua nota"),
+        _view("c2", "tc2", "Bills <bills@example.com>", "nota 2"),
         _view("s1", "ts1", "promo@loja.com", "Oferta"),
     ]
     gmail = FakeGmail(messages)
@@ -172,10 +172,10 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     financas_id = "lbl-2"
     assert gmail.events == [
         ("list_unread_inbox",),
-        ("ensure_label", "Dev/GitHub", github_id),
+        ("ensure_label", "Updates", github_id),
         ("apply_label", "g1", github_id),
         ("archive_message", "g1"),
-        ("ensure_label", "Finanças/Contas", financas_id),
+        ("ensure_label", "Bills", financas_id),
         ("apply_label", "c1", financas_id),
         ("apply_label", "c2", financas_id),
         ("list_read_inbox",),
@@ -185,10 +185,10 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     assert [item["thread_id"] for item in state["items"]] == ["tc1", "tc2"]
     assert [item["message_id"] for item in state["items"]] == ["c1", "c2"]
     assert state["next_id"] == 3
-    assert state["items"][0]["reason"] == "Nota Contabilizei"
+    assert state["items"][0]["reason"] == "Invoice"
     assert state["items"][0]["category"] == "order_receipt"
     assert state["items"][1]["category"] == "order_receipt"
-    assert state["items"][0]["suggested_label"] == "Finanças/Contas"
+    assert state["items"][0]["suggested_label"] == "Bills"
     assert state["items"][0]["suggested_action"] == "manter"
     assert state["items"][0]["status"] == "em aberto"
     assert "Entrada/tc1" in state["items"][0]["gmail_url"]
@@ -205,7 +205,7 @@ def test_second_run_skips_duplicate_message_id(tmp_path):
     message = _view(
         "c1",
         "tc1",
-        "naoresponda@contabilizei.com.br",
+        "bills@example.com",
         "Example, aqui está sua nota",
     )
     gmail = FakeGmail([message])
@@ -238,8 +238,8 @@ def test_second_run_skips_duplicate_message_id(tmp_path):
 
 def test_two_messages_same_thread_are_two_rows(tmp_path):
     messages = [
-        _view("c1", "tc-shared", "naoresponda@contabilizei.com.br", "nota 1"),
-        _view("c2", "tc-shared", "naoresponda@contabilizei.com.br", "nota 2"),
+        _view("c1", "tc-shared", "bills@example.com", "nota 1"),
+        _view("c2", "tc-shared", "bills@example.com", "nota 2"),
     ]
     gmail = FakeGmail(messages)
     state_path = tmp_path / "state.json"
@@ -269,7 +269,7 @@ def test_same_message_id_twice_in_one_run_is_one_row(tmp_path):
     message = _view(
         "c1",
         "tc1",
-        "naoresponda@contabilizei.com.br",
+        "bills@example.com",
         "Example, aqui está sua nota",
     )
     gmail = FakeGmail([message, message])
@@ -298,11 +298,11 @@ def test_same_message_id_twice_in_one_run_is_one_row(tmp_path):
 def test_fake_gmail_returns_the_full_injected_list():
     """Job tests do not page. FakeGmail returns the whole list it was given."""
     messages = [
-        _view("c1", "t1", "naoresponda@contabilizei.com.br", "a"),
-        _view("c2", "t1", "naoresponda@contabilizei.com.br", "b"),
-        _view("c3", "t2", "naoresponda@contabilizei.com.br", "c"),
+        _view("c1", "t1", "bills@example.com", "a"),
+        _view("c2", "t1", "bills@example.com", "b"),
+        _view("c3", "t2", "bills@example.com", "c"),
     ]
-    read = [_view("r1", "tr", "noreply@github.com", "[GitHub] done", label_ids=["INBOX"])]
+    read = [_view("r1", "tr", "notify@example.com", "[Notice] done", label_ids=["INBOX"])]
     gmail = FakeGmail(messages, read_messages=read, statuses={"kept": "inbox"})
     assert gmail.list_unread_inbox() == messages
     assert gmail.list_read_inbox() == read
@@ -315,8 +315,8 @@ def test_fake_gmail_returns_the_full_injected_list():
 
 def test_dry_run_counts_without_gmail_or_state_mutations(tmp_path):
     messages = [
-        _view("g1", "tg1", "noreply@github.com", "[GitHub] Review"),
-        _view("c1", "tc1", "naoresponda@contabilizei.com.br", "sua nota"),
+        _view("g1", "tg1", "notify@example.com", "[Notice] Review"),
+        _view("c1", "tc1", "bills@example.com", "sua nota"),
         _view("s1", "ts1", "promo@loja.com", "Oferta"),
     ]
     gmail = FakeGmail(messages)
@@ -346,7 +346,7 @@ def test_dry_run_counts_without_gmail_or_state_mutations(tmp_path):
 
 
 def test_config_dry_run_skips_mutations(tmp_path):
-    messages = [_view("g1", "tg1", "noreply@github.com", "[GitHub] Review")]
+    messages = [_view("g1", "tg1", "notify@example.com", "[Notice] Review")]
     gmail = FakeGmail(messages)
     state_path = tmp_path / "state.json"
     html_path = tmp_path / "index.html"
@@ -373,7 +373,7 @@ def test_config_dry_run_skips_mutations(tmp_path):
 def test_uses_gmail_client_when_no_fake_injected(monkeypatch, tmp_path):
     service = object()
     calls: list[tuple] = []
-    msg = _view("g1", "tg1", "noreply@github.com", "[GitHub] ping")
+    msg = _view("g1", "tg1", "notify@example.com", "[Notice] ping")
 
     def build_gmail_service():
         return service
@@ -418,7 +418,7 @@ def test_uses_gmail_client_when_no_fake_injected(monkeypatch, tmp_path):
     assert result.summary == "email: 0 importantes, 1 arquivados, 0 lixeira, 0 ignorados"
     assert calls == [
         ("list_unread_inbox", service, 50),
-        ("ensure_label", service, "Dev/GitHub"),
+        ("ensure_label", service, "Updates"),
         ("apply_label", service, "g1", "LBL1"),
         ("archive_message", service, "g1"),
         ("list_inbox", service, False, 500),
@@ -491,13 +491,13 @@ def test_dry_run_counts_trash_without_calling_gmail(tmp_path):
 
 
 def test_read_faxina_archives_and_trashes_without_summary_rows(tmp_path):
-    unread = [_view("c1", "tc1", "naoresponda@contabilizei.com.br", "sua nota")]
+    unread = [_view("c1", "tc1", "bills@example.com", "sua nota")]
     read = [
-        _view("g1", "tg1", "noreply@github.com", "[GitHub] Review", label_ids=["INBOX"]),
+        _view("g1", "tg1", "notify@example.com", "[Notice] Review", label_ids=["INBOX"]),
         _view("p1", "tp1", "promo@loja.com", "Oferta velha", age_days=10, label_ids=["INBOX"]),
         _view("f1", "tf1", "promo@loja.com", "Oferta da sua fatura", age_days=10, label_ids=["INBOX"]),
         _view("y1", "ty1", "promo@loja.com", "Oferta de hoje", age_days=1, label_ids=["INBOX"]),
-        _view("c2", "tc2", "naoresponda@contabilizei.com.br", "nota lida", label_ids=["INBOX"]),
+        _view("c2", "tc2", "bills@example.com", "nota lida", label_ids=["INBOX"]),
     ]
     gmail = FakeGmail(unread, read_messages=read)
 
@@ -508,17 +508,17 @@ def test_read_faxina_archives_and_trashes_without_summary_rows(tmp_path):
     )
     assert gmail.events == [
         ("list_unread_inbox",),
-        ("ensure_label", "Finanças/Contas", "lbl-1"),
+        ("ensure_label", "Bills", "lbl-1"),
         ("apply_label", "c1", "lbl-1"),
         ("list_read_inbox",),
-        ("ensure_label", "Dev/GitHub", "lbl-2"),
+        ("ensure_label", "Updates", "lbl-2"),
         ("apply_label", "g1", "lbl-2"),
         ("archive_message", "g1"),
         ("trash_message", "p1"),
     ]
     assert [item["message_id"] for item in state["items"]] == ["c1"]
     assert "sua nota" in html
-    assert "[GitHub] Review" not in html
+    assert "[Notice] Review" not in html
     assert "Oferta velha" not in html
     assert "nota lida" not in html
     assert "UNREAD" in unread[0].label_ids
@@ -530,7 +530,7 @@ def test_dry_run_faxina_counts_without_archive_or_trash(tmp_path):
     gmail = FakeGmail(
         [],
         read_messages=[
-            _view("g1", "tg1", "noreply@github.com", "[GitHub] Review", label_ids=["INBOX"]),
+            _view("g1", "tg1", "notify@example.com", "[Notice] Review", label_ids=["INBOX"]),
             _view("p1", "tp1", "promo@loja.com", "Oferta velha", age_days=10, label_ids=["INBOX"]),
         ],
     )

@@ -38,3 +38,24 @@ def resolve_config_file(name: str, explicit: Path | str | None = None) -> Path:
         if path.is_file():
             return path
     return candidates[-1]
+
+
+def resolve_patterns_file(name: str, explicit: Path | str | None = None) -> Path:
+    """Resolve patterns/<name> (for example email.yaml).
+
+    Order: explicit path → ALFREDO_CONFIG_ROOT/patterns/<name> →
+    config/local/patterns/<name> → jobs/<stem>/patterns.yaml.
+    """
+    if explicit is not None:
+        return Path(explicit)
+    stem = Path(name).stem
+    candidates: list[Path] = []
+    root = config_root()
+    if root is not None:
+        candidates.append(root / "patterns" / name)
+    candidates.append(REPO_ROOT / "config" / "local" / "patterns" / name)
+    candidates.append(REPO_ROOT / "jobs" / stem / "patterns.yaml")
+    for path in candidates:
+        if path.is_file():
+            return path
+    return candidates[-1]
