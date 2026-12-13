@@ -17,6 +17,7 @@ from thai_bot.gmail_client import (
     get_message_body_html,
     search_messages,
 )
+from thai_bot.job_exceptions import persist_job_exceptions
 from thai_bot.jobs.base import JobContext, JobResult
 from thai_bot.splitwise_import import apply_splitwise_dedupe
 
@@ -141,11 +142,18 @@ def run(ctx: JobContext) -> JobResult:
             f"{n_duvidas} dúvidas"
         )
 
-    return JobResult(
+    result = JobResult(
         ok=True,
         summary=summary,
         exceptions=list(snapshot.get("duvidas") or []),
     )
+    persist_job_exceptions(
+        "financas",
+        result,
+        dry_run=dry_run,
+        root=Path(exceptions_root) if exceptions_root else None,
+    )
+    return result
 
 
 def _is_last_day(d: date) -> bool:

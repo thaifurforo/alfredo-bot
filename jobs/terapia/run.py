@@ -23,6 +23,7 @@ from thai_bot.gmail_client import (
     get_message_body_html,
     search_messages,
 )
+from thai_bot.job_exceptions import persist_job_exceptions
 from thai_bot.jobs.base import JobContext, JobResult
 from thai_bot.nfse import parse_atendimento_competencias, to_pdf_url, validate_amount
 
@@ -106,7 +107,15 @@ def run(ctx: JobContext) -> JobResult:
             errors.append({"message_id": getattr(msg, "id", ""), "error": str(exc)})
 
     summary = f"terapia: {saved} salvos, {skipped} pulados, {len(errors)} erros"
-    return JobResult(ok=len(errors) == 0 or saved > 0, summary=summary, exceptions=errors)
+    result = JobResult(ok=len(errors) == 0 or saved > 0, summary=summary, exceptions=errors)
+    root = ctx.config.get("exceptions_root")
+    persist_job_exceptions(
+        "terapia",
+        result,
+        dry_run=dry_run,
+        root=Path(root) if root else None,
+    )
+    return result
 
 
 def _load_config(ctx: JobContext) -> dict:
