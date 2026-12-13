@@ -48,12 +48,41 @@ class NubankSource:
 
 
 @dataclass(frozen=True)
+class GmailSource:
+    gmail_query: str
+    enabled: bool = True
+
+
+@dataclass(frozen=True)
+class SplitwiseConfig:
+    export_path: str = "data/financas/splitwise_export.csv"
+    marcos_name: str = "Marcos"
+    enabled: bool = True
+
+
+@dataclass(frozen=True)
 class FinancasConfig:
     income: Income
     fixed_expenses: list[FixedExpense] = field(default_factory=list)
     caixinhas: list[Caixinha] = field(default_factory=list)
     marcos: MarcosRules = field(default_factory=MarcosRules)
     nubank: NubankSource = field(default_factory=NubankSource)
+    itau: GmailSource = field(
+        default_factory=lambda: GmailSource(
+            gmail_query="from:itau subject:fatura newer_than:45d"
+        )
+    )
+    bradescard: GmailSource = field(
+        default_factory=lambda: GmailSource(
+            gmail_query="from:bradescard OR subject:bradescard newer_than:45d"
+        )
+    )
+    mercado_pago: GmailSource = field(
+        default_factory=lambda: GmailSource(
+            gmail_query="from:mercadopago OR from:mercadolivre newer_than:45d"
+        )
+    )
+    splitwise: SplitwiseConfig = field(default_factory=SplitwiseConfig)
     split_patterns: list[str] = field(default_factory=list)
 
 
@@ -104,7 +133,36 @@ def load_financas_config(path: Path | None = None) -> FinancasConfig:
         caixinhas=caixinhas,
         marcos=marcos,
         nubank=nubank,
+        itau=_load_gmail_source(
+            raw.get("itau"),
+            default_query="from:itau subject:fatura newer_than:45d",
+        ),
+        bradescard=_load_gmail_source(
+            raw.get("bradescard"),
+            default_query="from:bradescard OR subject:bradescard newer_than:45d",
+        ),
+        mercado_pago=_load_gmail_source(
+            raw.get("mercado_pago"),
+            default_query="from:mercadopago OR from:mercadolivre newer_than:45d",
+        ),
+        splitwise=_load_splitwise(raw.get("splitwise") or {}),
         split_patterns=patterns,
+    )
+
+
+def _load_gmail_source(raw: dict | None, *, default_query: str) -> GmailSource:
+    raw = raw or {}
+    return GmailSource(
+        gmail_query=str(raw.get("gmail_query") or default_query),
+        enabled=bool(raw.get("enabled", True)),
+    )
+
+
+def _load_splitwise(raw: dict) -> SplitwiseConfig:
+    return SplitwiseConfig(
+        export_path=str(raw.get("export_path") or "data/financas/splitwise_export.csv"),
+        marcos_name=str(raw.get("marcos_name") or "Marcos"),
+        enabled=bool(raw.get("enabled", True)),
     )
 
 

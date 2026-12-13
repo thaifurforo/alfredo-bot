@@ -58,6 +58,8 @@ def test_financas_job_writes_panel(tmp_path: Path):
                 "state_path": state,
                 "exceptions_dir": exc,
                 "config_path": ROOT / "config" / "financas.yaml",
+                "skip_gmail": True,
+                "splitwise_text": "",
             },
         )
     )
@@ -101,8 +103,51 @@ def test_financas_job_gmail_fake(tmp_path: Path):
                 "state_path": tmp_path / "state.json",
                 "exceptions_dir": tmp_path / "exceptions",
                 "config_path": ROOT / "config" / "financas.yaml",
+                "texts": {"itau": "", "mercado_pago": "", "bradescard": ""},
             },
         )
     )
     assert result.ok
     assert "gastos" in result.summary
+
+
+def test_financas_job_conferencia_skips_mid_month(tmp_path: Path):
+    result = run(
+        JobContext(
+            dry_run=True,
+            config={
+                "mode": "conferencia",
+                "today": date(2025, 11, 15),
+                "skip_gmail": True,
+                "config_path": ROOT / "config" / "financas.yaml",
+            },
+        )
+    )
+    assert result.ok
+    assert "skip" in result.summary
+
+
+def test_financas_job_with_splitwise(tmp_path: Path):
+    text = FIXTURE.read_text(encoding="utf-8")
+    sw = (ROOT / "fixtures" / "financas" / "splitwise_sample.csv").read_text(
+        encoding="utf-8"
+    )
+    result = run(
+        JobContext(
+            dry_run=False,
+            config={
+                "fatura_text": text,
+                "splitwise_text": sw,
+                "year": 2025,
+                "month": 11,
+                "html_path": tmp_path / "index.html",
+                "state_path": tmp_path / "state.json",
+                "exceptions_dir": tmp_path / "exceptions",
+                "config_path": ROOT / "config" / "financas.yaml",
+                "skip_gmail": True,
+            },
+        )
+    )
+    assert result.ok
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Splitwise" in html

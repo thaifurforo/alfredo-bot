@@ -92,6 +92,7 @@ def build_month_snapshot(
                 "shared_card": _is_shared_card(t, config),
                 "card_last4": t.card_last4,
                 "card_tag": t.card_tag,
+                "source": t.source,
             }
         )
 
@@ -167,6 +168,9 @@ def build_month_snapshot(
         "caixinhas": caixinhas,
         "previsao_proximo": previsao,
         "duvidas": duvidas,
+        "splitwise_covered": 0.0,
+        "splitwise_aberto": [],
+        "sources": sorted({t.source for t in month_txs}),
     }
 
 
@@ -265,8 +269,10 @@ th {{ background: #efe8df; }}
 <li>Variáveis (sua parte): R$ {snapshot["variable_total"]:.2f}</li>
 <li>Caixinhas: R$ {snapshot["caixinhas_total"]:.2f}</li>
 <li>A receber do Marcos: R$ {a_receber:.2f}</li>
+<li>Splitwise já coberto: R$ {float(snapshot.get("splitwise_covered") or 0):.2f}</li>
+<li>Fontes: {escape(", ".join(snapshot.get("sources") or []) or "—")}</li>
 </ul>
-<p class="meta">Cartões 5607 / thaicos e itens 50/50: você paga o total; a metade dele entra em “a receber”. Cruzamento com Splitwise vem no M6 (evitar cobrança em dobro).</p>
+<p class="meta">Cartões 5607 / thaicos e itens 50/50: você paga o total; a metade dele entra em “a receber”, menos o que já está no Splitwise.</p>
 
 <h2>Renda</h2>
 <table>
@@ -284,11 +290,19 @@ th {{ background: #efe8df; }}
 </tbody>
 </table>
 
-<h2>Gastos variáveis (Nubank)</h2>
+<h2>Gastos variáveis</h2>
 <table>
-<thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Sua parte</th><th>Marcos</th><th>50/50</th></tr></thead>
+<thead><tr><th>Data</th><th>Fonte</th><th>Descrição</th><th>Valor</th><th>Sua parte</th><th>Marcos</th><th>50/50</th></tr></thead>
 <tbody>
-{rows(snapshot.get("gastos") or [], [("date", ""), ("description", ""), ("amount", ""), ("her_share", ""), ("marcos_share", ""), ("split_with_marcos", "")])}
+{rows(snapshot.get("gastos") or [], [("date", ""), ("source", ""), ("description", ""), ("amount", ""), ("her_share", ""), ("marcos_share", ""), ("split_with_marcos", "")])}
+</tbody>
+</table>
+
+<h2>Splitwise em aberto (não casado com fatura)</h2>
+<table>
+<thead><tr><th>Data</th><th>Descrição</th><th>Marcos deve</th></tr></thead>
+<tbody>
+{rows(snapshot.get("splitwise_aberto") or [], [("date", ""), ("description", ""), ("marcos_owed", "")])}
 </tbody>
 </table>
 
