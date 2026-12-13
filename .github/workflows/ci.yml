@@ -23,3 +23,6 @@ jobs:
 
       - name: pytest
         run: pytest tests/ -q
+
+      - name: smoke (fixture jobs)
+        run: thai-bot-smoke
