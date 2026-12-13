@@ -1,14 +1,22 @@
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 import sys
 from pathlib import Path
 
+from thai_bot.github_secrets import missing_secrets_report
 from thai_bot.ollama_client import check_ollama
+from thai_bot.smoke import run_smoke
 
 
-def run_doctor(*, check_ollama_live: bool = True) -> int:
+def run_doctor(
+    *,
+    check_ollama_live: bool = True,
+    run_smoke_test: bool = False,
+    check_gh_secrets: bool = False,
+) -> int:
     """Print setup checklist results. Exit 0 when required local env is present."""
     issues: list[str] = []
     notes: list[str] = []
@@ -45,8 +53,24 @@ def run_doctor(*, check_ollama_live: bool = True) -> int:
                 f"Ollama inacessível em {base} — suba `ollama serve` para /ollama e /revisar"
             )
 
+    if check_gh_secrets:
+        missing_req, missing_opt, err = missing_secrets_report()
+        if err:
+            notes.append(err)
+        else:
+            if missing_req:
+                issues.extend([f"GitHub secret ausente: {s}" for s in missing_req])
+            if missing_opt:
+                notes.append(
+                    "Secrets opcionais ausentes: "
+                    + ", ".join(missing_opt)
+                    + " (ok se não usar Bradescard PDF / client no JSON)"
+                )
+            if not missing_req:
+                notes.append("GitHub: secrets obrigatórios dos workflows presentes")
+
     notes.append(
-        "Secrets de produção (CF, Drive, Bradescard) ficam no GitHub Actions — ver docs/setup-mvp-operacao.md"
+        "Dispatch na nuvem: docs/runbook-primeiro-dispatch.md e setup-mvp-operacao.md"
     )
 
     print("thai-bot doctor")
@@ -58,14 +82,46 @@ def run_doctor(*, check_ollama_live: bool = True) -> int:
         print("\nNotas:")
         for line in notes:
             print(f"  - {line}")
-    if not issues:
+
+    code = 1 if issues else 0
+
+    if run_smoke_test:
+        print()
+        smoke_code = run_smoke()
+        if smoke_code != 0:
+            code = 1
+
+    if code == 0:
         print("\nOK: ambiente local mínimo parece pronto. Rode `python -m thai_bot`.")
-    return 1 if issues else 0
+    return code
 
 
-def main() -> None:
-    raise SystemExit(run_doctor())
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="thai-bot setup doctor")
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="também roda thai-bot-smoke (jobs com fixtures)",
+    )
+    parser.add_argument(
+        "--gh-secrets",
+        action="store_true",
+        help="verifica secrets do Actions via gh (requer gh auth)",
+    )
+    parser.add_argument(
+        "--no-ollama",
+        action="store_true",
+        help="não testa conexão com Ollama",
+    )
+    args = parser.parse_args(argv)
+    raise SystemExit(
+        run_doctor(
+            check_ollama_live=not args.no_ollama,
+            run_smoke_test=args.smoke,
+            check_gh_secrets=args.gh_secrets,
+        )
+    )
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
