@@ -31,7 +31,7 @@ def test_ping_text():
 
 def test_start_text_mentions_commands():
     text = start_text()
-    assert "M2" in text
+    assert "M3" in text
     assert "/ping" in text
     assert "/ollama" in text
     assert "/email" in text

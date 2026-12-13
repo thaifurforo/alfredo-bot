@@ -40,7 +40,7 @@ EMAIL_RUN_ERROR = (
 
 def start_text() -> str:
     return (
-        "Olá, sou o thai-bot (M2).\n"
+        "Olá, sou o thai-bot (M3).\n"
         "1. /ping — testa o bot\n"
         "2. /ollama — hello no LLM local\n"
         "3. /email — resumo dry-run do Gmail\n"
