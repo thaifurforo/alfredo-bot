@@ -38,6 +38,7 @@ class FakeGmail:
         self._seq = 1
 
     def list_unread_inbox(self):
+        """Return every injected message. Paging is in gmail_client, not here."""
         self.events.append(("list_unread_inbox",))
         return list(self.messages)
 
@@ -103,10 +104,12 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
 
     state = json.loads(state_path.read_text(encoding="utf-8"))
     assert [item["thread_id"] for item in state["items"]] == ["tc1", "tc2"]
+    assert [item["message_id"] for item in state["items"]] == ["c1", "c2"]
     assert state["next_id"] == 3
     assert state["items"][0]["reason"] == "Nota Contabilizei"
     assert state["items"][0]["suggested_label"] == "Finanças/Contas"
-    assert state["items"][0]["status"] == "pending"
+    assert state["items"][0]["suggested_action"] == "manter"
+    assert state["items"][0]["status"] == "em aberto"
     assert "Entrada/tc1" in state["items"][0]["gmail_url"]
     html = html_path.read_text(encoding="utf-8")
     assert "Thainara, aqui está sua nota" in html
@@ -117,7 +120,7 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     assert "removeLabelIds" not in source
 
 
-def test_second_run_keeps_one_summary_item_per_thread(tmp_path):
+def test_second_run_skips_duplicate_message_id(tmp_path):
     message = _view(
         "c1",
         "tc1",
@@ -143,12 +146,83 @@ def test_second_run_keeps_one_summary_item_per_thread(tmp_path):
     assert first.summary == "email: 1 importantes, 0 arquivados, 0 ignorados"
     assert second.summary == "email: 1 importantes, 0 arquivados, 0 ignorados"
     state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [item["message_id"] for item in state["items"]] == ["c1"]
     assert [item["thread_id"] for item in state["items"]] == ["tc1"]
     assert state["next_id"] == 2
     assert ("archive_message", "c1") not in gmail.events
     assert not any(event[0] == "mark_as_read" for event in gmail.events)
     assert gmail.events.count(("apply_label", "c1", "lbl-1")) == 2
     assert "UNREAD" in message.label_ids
+
+
+def test_two_messages_same_thread_are_two_rows(tmp_path):
+    messages = [
+        _view("c1", "tc-shared", "naoresponda@contabilizei.com.br", "nota 1"),
+        _view("c2", "tc-shared", "naoresponda@contabilizei.com.br", "nota 2"),
+    ]
+    gmail = FakeGmail(messages)
+    state_path = tmp_path / "state.json"
+    html_path = tmp_path / "index.html"
+
+    result = run(
+        JobContext(
+            dry_run=False,
+            config={
+                "gmail": gmail,
+                "patterns_path": PATTERNS,
+                "state_path": state_path,
+                "html_path": html_path,
+            },
+        )
+    )
+
+    assert result.summary == "email: 2 importantes, 0 arquivados, 0 ignorados"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [item["message_id"] for item in state["items"]] == ["c1", "c2"]
+    assert [item["thread_id"] for item in state["items"]] == ["tc-shared", "tc-shared"]
+    html = html_path.read_text(encoding="utf-8")
+    assert "nota 1" in html and "nota 2" in html and "manter" in html
+
+
+def test_same_message_id_twice_in_one_run_is_one_row(tmp_path):
+    message = _view(
+        "c1",
+        "tc1",
+        "naoresponda@contabilizei.com.br",
+        "Thainara, aqui está sua nota",
+    )
+    gmail = FakeGmail([message, message])
+    state_path = tmp_path / "state.json"
+    html_path = tmp_path / "index.html"
+
+    result = run(
+        JobContext(
+            dry_run=False,
+            config={
+                "gmail": gmail,
+                "patterns_path": PATTERNS,
+                "state_path": state_path,
+                "html_path": html_path,
+            },
+        )
+    )
+
+    assert result.summary == "email: 2 importantes, 0 arquivados, 0 ignorados"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert [item["message_id"] for item in state["items"]] == ["c1"]
+    assert state["next_id"] == 2
+    assert gmail.events.count(("apply_label", "c1", "lbl-1")) == 2
+
+
+def test_fake_gmail_returns_the_full_injected_list():
+    """Job tests do not page. FakeGmail returns the whole list it was given."""
+    messages = [
+        _view("c1", "t1", "naoresponda@contabilizei.com.br", "a"),
+        _view("c2", "t1", "naoresponda@contabilizei.com.br", "b"),
+        _view("c3", "t2", "naoresponda@contabilizei.com.br", "c"),
+    ]
+    gmail = FakeGmail(messages)
+    assert gmail.list_unread_inbox() == messages
 
 
 def test_dry_run_counts_without_gmail_or_state_mutations(tmp_path):

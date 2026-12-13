@@ -13,6 +13,7 @@ GMAIL_MOBILE_PREFIX = "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/"
 class SummaryItem:
     id: int
     thread_id: str
+    message_id: str
     from_addr: str
     subject: str
     reason: str
@@ -40,6 +41,7 @@ def append_important(
     state: dict,
     *,
     thread_id: str,
+    message_id: str,
     from_addr: str,
     subject: str,
     reason: str,
@@ -50,12 +52,13 @@ def append_important(
     item = SummaryItem(
         id=item_id,
         thread_id=thread_id,
+        message_id=message_id,
         from_addr=from_addr,
         subject=subject,
         reason=reason,
-        suggested_action="keep",
+        suggested_action="manter",
         suggested_label=label,
-        status="pending",
+        status="em aberto",
         gmail_url=gmail_mobile_url(thread_id),
     )
     state["items"].append(asdict(item))
@@ -72,6 +75,7 @@ def render_html(state: dict) -> str:
             f"<td>{escape(str(item.get('from_addr', '')))}</td>"
             f"<td>{escape(str(item.get('subject', '')))}</td>"
             f"<td>{escape(str(item.get('reason', '')))}</td>"
+            f"<td>{escape(str(item.get('suggested_action', '')))}</td>"
             f"<td>{escape(str(item.get('suggested_label', '')))}</td>"
             f"<td>{escape(str(item.get('status', '')))}</td>"
             f"<td><a href=\"{escape(str(item.get('gmail_url', '')))}\">abrir</a></td>"
@@ -86,7 +90,7 @@ def render_html(state: dict) -> str:
         "<h1>Resumo diário de emails</h1>\n"
         "<table>\n"
         "<thead><tr><th>ID</th><th>De</th><th>Assunto</th><th>Motivo</th>"
-        "<th>Rótulo</th><th>Status</th><th>Gmail</th></tr></thead>\n"
+        "<th>Ação</th><th>Rótulo</th><th>Status</th><th>Gmail</th></tr></thead>\n"
         f"<tbody>\n{body}\n</tbody>\n"
         "</table>\n"
         "</body>\n"

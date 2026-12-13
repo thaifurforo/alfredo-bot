@@ -14,6 +14,10 @@ from thai_bot.email_rules import EmailMessageView
 # Later finanças/terapia jobs should use a readonly scope where possible.
 GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify"
 _TOKEN_URI = "https://oauth2.googleapis.com/token"
+# Gmail list pages are at most 500. Stop after this many messages even if
+# nextPageToken keeps coming back.
+MAX_UNREAD_MESSAGES = 500
+_GMAIL_PAGE_MAX = 500
 
 __all__ = [
     "GMAIL_MODIFY_SCOPE",
@@ -49,26 +53,49 @@ def build_gmail_service():
 
 
 def list_unread_inbox(service, max_results: int = 50) -> list[EmailMessageView]:
-    listed = (
-        service.users()
-        .messages()
-        .list(userId="me", q="in:inbox is:unread", maxResults=max_results)
-        .execute()
-    )
+    """List every unread inbox message, following ``nextPageToken``.
+
+    ``max_results`` is the page size (Gmail allows at most 500 per call).
+    The walk stops at ``MAX_UNREAD_MESSAGES`` even when another page exists.
+    """
+    page_size = max(1, min(int(max_results), _GMAIL_PAGE_MAX))
+    ceiling = MAX_UNREAD_MESSAGES
     views: list[EmailMessageView] = []
-    for item in listed.get("messages") or []:
-        full = (
-            service.users()
-            .messages()
-            .get(
-                userId="me",
-                id=item["id"],
-                format="metadata",
-                metadataHeaders=["From", "Subject"],
+    page_token: str | None = None
+    while len(views) < ceiling:
+        remaining = ceiling - len(views)
+        kwargs: dict = {
+            "userId": "me",
+            "q": "in:inbox is:unread",
+            "maxResults": min(page_size, remaining),
+        }
+        if page_token:
+            kwargs["pageToken"] = page_token
+        listed = service.users().messages().list(**kwargs).execute()
+        batch = listed.get("messages") or []
+        if not batch:
+            break
+        for item in batch:
+            if len(views) >= ceiling:
+                break
+            msg_id = item.get("id")
+            if not msg_id:
+                continue
+            full = (
+                service.users()
+                .messages()
+                .get(
+                    userId="me",
+                    id=msg_id,
+                    format="metadata",
+                    metadataHeaders=["From", "Subject"],
+                )
+                .execute()
             )
-            .execute()
-        )
-        views.append(message_dict_to_view(full))
+            views.append(message_dict_to_view(full))
+        page_token = listed.get("nextPageToken") or None
+        if not page_token:
+            break
     return views
 
 

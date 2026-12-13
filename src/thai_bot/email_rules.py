@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from email.utils import parseaddr
 from pathlib import Path
 from typing import Literal
 
@@ -37,11 +38,27 @@ def load_rules(path: Path) -> list[dict]:
     return list(data)
 
 
+def from_contains_matches(from_addr: str, needle: str) -> bool:
+    """Match the parsed addr-spec, never the display name.
+
+    A rule that contains ``@`` must equal the address (case-insensitive).
+    A rule with no ``@`` is a substring of that address only.
+    """
+    _display, address = parseaddr(from_addr or "")
+    address = address.strip().casefold()
+    rule = str(needle).strip().casefold()
+    if not rule or not address:
+        return False
+    if "@" not in rule:
+        return rule in address
+    return address == rule
+
+
 def _matches(msg: EmailMessageView, rule: dict) -> bool:
     checks: list[bool] = []
     needle = rule.get("from_contains")
     if needle:
-        checks.append(str(needle).lower() in msg.from_addr.lower())
+        checks.append(from_contains_matches(msg.from_addr, str(needle)))
     pattern = rule.get("subject_regex")
     if pattern:
         checks.append(re.search(str(pattern), msg.subject or "") is not None)
