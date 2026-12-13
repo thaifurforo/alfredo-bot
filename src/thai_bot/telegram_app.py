@@ -7,9 +7,18 @@ from pathlib import Path
 
 import httpx
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from thai_bot.config import Settings
+from thai_bot.email_commands import apply_commands, parse_email_commands
+from thai_bot.email_summary import load_state
+from thai_bot.gmail_client import (
+    apply_label,
+    archive_message,
+    build_gmail_service,
+    ensure_label,
+    trash_message as trash_gmail_message,
+)
 from thai_bot.jobs.base import JobContext
 from thai_bot.ollama_client import check_ollama, generate
 
@@ -34,7 +43,9 @@ def start_text() -> str:
         "Olá, sou o thai-bot (M2).\n"
         "1. /ping — testa o bot\n"
         "2. /ollama — hello no LLM local\n"
-        "3. /email — resumo dry-run do Gmail"
+        "3. /email — resumo dry-run do Gmail\n"
+        "4. concluí, arquiva ou apaga — números do resumo "
+        "(ex.: concluí 1, 4 e 6)"
     )
 
 
@@ -137,6 +148,78 @@ async def cmd_email(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(email_reply())
 
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_GMAIL_ACTIONS = frozenset({"archive", "trash"})
+
+
+class _LiveGmail:
+    """Same mutation surface as the email job, built from the local token."""
+
+    def __init__(self, service):
+        self._service = service
+
+    def ensure_label(self, name: str) -> str:
+        return ensure_label(self._service, name)
+
+    def apply_label(self, msg_id: str, label_id: str) -> None:
+        apply_label(self._service, msg_id, label_id)
+
+    def archive_message(self, msg_id: str) -> None:
+        archive_message(self._service, msg_id)
+
+    def trash_message(self, msg_id: str) -> None:
+        trash_gmail_message(self._service, msg_id)
+
+
+def _live_gmail():
+    return _LiveGmail(build_gmail_service())
+
+
+def _summary_paths(context: ContextTypes.DEFAULT_TYPE) -> tuple[Path, Path]:
+    bot_data = context.application.bot_data
+    state_path = Path(
+        bot_data.get("email_state_path")
+        or _REPO_ROOT / "data" / "email" / "summary_state.json"
+    )
+    html_path = Path(
+        bot_data.get("email_html_path")
+        or _REPO_ROOT / "sites" / "email-summary" / "index.html"
+    )
+    return state_path, html_path
+
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Apply natural-language email commands. Slash commands stay with CommandHandler."""
+    if not chat_allowed(update, context):
+        return
+    message = update.message
+    if message is None:
+        return
+    text = message.text or ""
+    if text.startswith("/"):
+        return
+    requests = parse_email_commands(text)
+    if not requests:
+        return
+    gmail = context.application.bot_data.get("gmail")
+    needs_gmail = any(request.action in _GMAIL_ACTIONS for request in requests)
+    if needs_gmail and gmail is None and not _google_token_present():
+        await message.reply_text(EMAIL_SETUP_MESSAGE)
+        return
+    if needs_gmail and gmail is None:
+        gmail = _live_gmail()
+    state_path, html_path = _summary_paths(context)
+    state = load_state(state_path)
+    reply = apply_commands(
+        requests,
+        state=state,
+        gmail=gmail,
+        html_path=html_path,
+        state_path=state_path,
+    )
+    await message.reply_text(reply)
+
+
 def build_application(settings: Settings) -> Application:
     app = Application.builder().token(settings.telegram_bot_token).build()
     app.bot_data["settings"] = settings
@@ -144,4 +227,5 @@ def build_application(settings: Settings) -> Application:
     app.add_handler(CommandHandler("ping", cmd_ping))
     app.add_handler(CommandHandler("ollama", cmd_ollama))
     app.add_handler(CommandHandler("email", cmd_email))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     return app
