@@ -28,3 +28,7 @@ NFS-e terapia → Google Drive: [docs/setup-m4-terapia-drive.md](docs/setup-m4-t
 ## Setup (M5)
 
 Painel finanças + fonte Nubank: [docs/setup-m5-financas.md](docs/setup-m5-financas.md).
+
+## Setup (M6)
+
+Itaú, Bradescard, Mercado Pago, Splitwise + crons: [docs/setup-m6-financas-sources.md](docs/setup-m6-financas-sources.md).

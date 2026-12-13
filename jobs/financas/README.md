@@ -1,6 +1,6 @@
 # Job `financas` (M5)
 
-Deterministic finance panel from YAML config + one Nubank fatura source (Gmail readonly).
+Deterministic finance panel from YAML config + Nubank / Itaú / Bradescard / Mercado Pago + Splitwise CSV dedupe (Gmail readonly).
 
 ## Setup
 

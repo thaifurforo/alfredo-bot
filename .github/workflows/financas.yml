@@ -2,9 +2,16 @@ name: financas
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "fechamento (dia 1) ou conferencia (último dia)"
+        required: false
+        default: "fechamento"
   schedule:
-    # 12:00 UTC ≈ 09:00 America/Sao_Paulo (BRT, UTC−3). Brazil has not used DST since 2019.
+    # Dia 1 ~09:00 BRT — fechar mês / previsão
     - cron: "0 12 1 * *"
+    # Dias 28–31 ~08:00 BRT — só roda de fato se for último dia do mês
+    - cron: "0 11 28-31 * *"
 
 permissions:
   contents: write
@@ -39,10 +46,14 @@ jobs:
           GOOGLE_TOKEN_FILE: ${{ runner.temp }}/google-token.json
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BRADESCARD_PDF_PASSWORD: ${{ secrets.BRADESCARD_PDF_PASSWORD }}
+          FINANCAS_MODE: ${{ github.event.inputs.mode }}
         run: |
           python <<'PY'
+          import calendar
           import importlib.util
           import os
+          from datetime import date
           from pathlib import Path
 
           spec = importlib.util.spec_from_file_location(
@@ -54,7 +65,21 @@ jobs:
           spec.loader.exec_module(module)
           from thai_bot.jobs.base import JobContext
 
-          result = module.run(JobContext(dry_run=False, config={}))
+          today = date.today()
+          mode = (os.environ.get("FINANCAS_MODE") or "").strip()
+          if not mode:
+              # Scheduled: day 1 = fechamento; last days = conferencia
+              last = calendar.monthrange(today.year, today.month)[1]
+              mode = "fechamento" if today.day == 1 else "conferencia"
+              if mode == "conferencia" and today.day != last:
+                  # cron fires 28-31; skip non-last days quietly
+                  summary = f"financas conferencia: skip ({today.isoformat()})"
+                  print(summary)
+                  out = Path(os.environ["RUNNER_TEMP"]) / "financas-summary-line.txt"
+                  out.write_text(summary + "\n", encoding="utf-8")
+                  raise SystemExit(0)
+
+          result = module.run(JobContext(dry_run=False, config={"mode": mode}))
           print(result.summary)
           out = Path(os.environ["RUNNER_TEMP"]) / "financas-summary-line.txt"
           out.write_text(result.summary.strip() + "\n", encoding="utf-8")
@@ -103,6 +128,8 @@ jobs:
           line = (
               Path(os.environ["RUNNER_TEMP"]) / "financas-summary-line.txt"
           ).read_text(encoding="utf-8").strip()
+          if "skip" in line:
+              raise SystemExit(0)
           url = os.environ.get("FINANCAS_PANEL_URL", "").strip()
           text = f"{line} {url}".strip() if url else line
           send_telegram_message(token, chat, text)

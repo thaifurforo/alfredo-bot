@@ -56,6 +56,24 @@ nubank:
   gmail_query: "from:nubank subject:fatura newer_than:45d"
   lookback_days: 45
 
+itau:
+  enabled: true
+  gmail_query: "from:itau subject:fatura newer_than:45d"
+
+bradescard:
+  enabled: true
+  gmail_query: "subject:bradescard OR from:bradescard newer_than:45d"
+  # PDF password: env/secret BRADESCARD_PDF_PASSWORD only
+
+mercado_pago:
+  enabled: true
+  gmail_query: "from:mercadopago OR from:mercadolivre newer_than:45d"
+
+splitwise:
+  enabled: true
+  export_path: data/financas/splitwise_export.csv
+  marcos_name: Marcos
+
 # No cartão principal dela: merchants que também são 50/50
 split_patterns:
   - "ifood"

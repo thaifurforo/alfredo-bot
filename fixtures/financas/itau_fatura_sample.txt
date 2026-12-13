@@ -1,0 +1,3 @@
+# Synthetic Itaú fatura
+05/11/2025  FARMACIA DROGASIL  - R$ 45,90
+12/11/2025  POSTO SHELL  - R$ 200,00
