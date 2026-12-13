@@ -10,22 +10,23 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from thai_bot.drive_client import (
+from alfredo.drive_client import (
     FakeDrive,
     LiveDrive,
     build_drive_service,
     ensure_year_month,
     upload_bytes,
 )
-from thai_bot.gmail_client import (
+from alfredo.gmail_client import (
     build_gmail_service,
     extract_notaprint_urls,
     get_message_body_html,
     search_messages,
 )
-from thai_bot.job_exceptions import persist_job_exceptions
-from thai_bot.jobs.base import JobContext, JobResult
-from thai_bot.nfse import parse_atendimento_competencias, to_pdf_url, validate_amount
+from alfredo.job_exceptions import persist_job_exceptions
+from alfredo.jobs.base import JobContext, JobResult
+from alfredo.config_paths import resolve_config_file
+from alfredo.nfse import parse_atendimento_competencias, to_pdf_url, validate_amount
 
 # Hard guard: this job is Gmail readonly — never archive/trash/label/send/mark-read.
 
@@ -91,7 +92,7 @@ def run(ctx: JobContext) -> JobResult:
                 errors.append({"message_id": msg.id, "error": "no_competencia"})
                 continue
             for year, month in months:
-                name = f"Thainara {year:04d}-{month:02d}.pdf"
+                name = _pdf_filename(config, year, month)
                 if dry_run:
                     skipped += 1
                     continue
@@ -118,8 +119,17 @@ def run(ctx: JobContext) -> JobResult:
     return result
 
 
+def _pdf_filename(config: dict, year: int, month: int) -> str:
+    beneficiary = str(config.get("beneficiary_name") or "Notes")
+    template = str(
+        config.get("pdf_filename") or "{beneficiary} {year:04d}-{month:02d}.pdf"
+    )
+    return template.format(beneficiary=beneficiary, year=year, month=month)
+
+
 def _load_config(ctx: JobContext) -> dict:
-    path = Path(ctx.config.get("config_path") or ROOT / "config" / "terapia.yaml")
+    explicit = ctx.config.get("config_path")
+    path = resolve_config_file("terapia.yaml", explicit)
     if path.is_file():
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         if isinstance(data, dict):

@@ -1,6 +1,6 @@
 import base64
 
-from thai_bot.gmail_client import (
+from alfredo.gmail_client import (
     find_first_pdf_attachment,
     get_message_pdf_attachments,
 )

@@ -16,6 +16,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_CONFIG_REPO }}
+          token: ${{ secrets.PRIVATE_CONFIG_PAT }}
+          path: private-config
+
+      - name: Point Alfredo at private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        run: echo "ALFREDO_CONFIG_ROOT=${GITHUB_WORKSPACE}/private-config" >> "$GITHUB_ENV"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -44,7 +56,7 @@ jobs:
               raise SystemExit("jobs/terapia/run.py")
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
-          from thai_bot.jobs.base import JobContext
+          from alfredo.jobs.base import JobContext
 
           import re
 
@@ -71,7 +83,7 @@ jobs:
           python <<'PY'
           import os
           from pathlib import Path
-          from thai_bot.notify import send_telegram_message
+          from alfredo.notify import send_telegram_message
 
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()

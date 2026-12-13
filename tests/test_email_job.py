@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from googleapiclient.errors import HttpError
 
-from thai_bot.email_rules import EmailMessageView
-from thai_bot.jobs.base import JobContext
+from alfredo.email_rules import EmailMessageView
+from alfredo.jobs.base import JobContext
 
 ROOT = Path(__file__).resolve().parents[1]
 _SPEC = importlib.util.spec_from_file_location(
@@ -142,7 +142,7 @@ class FakeGmail:
 def test_run_applies_two_rules_and_writes_summary(tmp_path):
     messages = [
         _view("g1", "tg1", "noreply@github.com", "Build failed"),
-        _view("c1", "tc1", "naoresponda@contabilizei.com.br", "Thainara, aqui está sua nota"),
+        _view("c1", "tc1", "naoresponda@contabilizei.com.br", "Example, aqui está sua nota"),
         _view("c2", "tc2", "Naoresponda@Contabilizei.com.br", "nota 2"),
         _view("s1", "ts1", "promo@loja.com", "Oferta"),
     ]
@@ -193,7 +193,7 @@ def test_run_applies_two_rules_and_writes_summary(tmp_path):
     assert state["items"][0]["status"] == "em aberto"
     assert "Entrada/tc1" in state["items"][0]["gmail_url"]
     html = html_path.read_text(encoding="utf-8")
-    assert "Thainara, aqui está sua nota" in html
+    assert "Example, aqui está sua nota" in html
     assert "nota 2" in html
     assert "Oferta" not in html
     source = Path(run.__code__.co_filename).read_text(encoding="utf-8")
@@ -206,7 +206,7 @@ def test_second_run_skips_duplicate_message_id(tmp_path):
         "c1",
         "tc1",
         "naoresponda@contabilizei.com.br",
-        "Thainara, aqui está sua nota",
+        "Example, aqui está sua nota",
     )
     gmail = FakeGmail([message])
     state_path = tmp_path / "state.json"
@@ -270,7 +270,7 @@ def test_same_message_id_twice_in_one_run_is_one_row(tmp_path):
         "c1",
         "tc1",
         "naoresponda@contabilizei.com.br",
-        "Thainara, aqui está sua nota",
+        "Example, aqui está sua nota",
     )
     gmail = FakeGmail([message, message])
     state_path = tmp_path / "state.json"

@@ -1,0 +1,8 @@
+# Public example. Copy to alfredo-bot-config or config/local/terapia.yaml.
+from_addr: naoresponda@contabilizei.com.br
+subject_hint: nota fiscal eletrônica
+lookback_days: 60
+session_price_reais: 150.0
+beneficiary_name: Example
+pdf_filename: "{beneficiary} {year:04d}-{month:02d}.pdf"
+comprovante_match: deferred

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from thai_bot.itau_fatura import parse_itau_fatura_text
+from alfredo.itau_fatura import parse_itau_fatura_text
 
 ROOT = Path(__file__).resolve().parents[1]
 

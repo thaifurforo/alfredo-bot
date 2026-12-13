@@ -1,4 +1,4 @@
-from thai_bot.email_summary import append_important, gmail_mobile_url, render_html
+from alfredo.email_summary import append_important, gmail_mobile_url, render_html
 
 
 def test_gmail_mobile_url():

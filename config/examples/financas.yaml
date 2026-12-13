@@ -1,0 +1,79 @@
+# Public example only. Copy to your private alfredo-bot-config repo
+# or to config/local/financas.yaml and fill with your own numbers.
+income:
+  salary_liquido: 8000.0
+  decimo_terceiro: 8000.0
+  bonus_marco: 0.0
+
+fixed_expenses:
+  - name: gym
+    amount: 200.0
+    cadence: monthly
+    split_with_partner: false
+  - name: cleaning
+    amount: 300.0
+    cadence: monthly
+    split_with_partner: true
+  - name: therapy
+    amount: 300.0
+    cadence: monthly
+    split_with_partner: false
+    starts_on: "2026-12-02"
+  - name: language
+    amount: 250.0
+    cadence: monthly
+    split_with_partner: false
+  - name: electricity
+    amount: 150.0
+    cadence: monthly
+    split_with_partner: true
+  - name: internet
+    amount: 100.0
+    cadence: monthly
+    split_with_partner: true
+  - name: phone
+    amount: 60.0
+    cadence: monthly
+    split_with_partner: false
+
+caixinhas:
+  - name: emergency
+    monthly_amount: 500.0
+    rule: "set aside every month"
+  - name: travel
+    monthly_amount: 200.0
+    rule: "annual goal"
+
+partner:
+  name: Partner
+  split_card_last4:
+    - "0000"
+  split_card_tags:
+    - shared-card
+  default_split_ratio: 0.5
+
+nubank:
+  gmail_query: "from:nubank subject:fatura newer_than:45d"
+  lookback_days: 45
+
+itau:
+  enabled: true
+  gmail_query: "from:itau subject:fatura newer_than:45d"
+
+bradescard:
+  enabled: true
+  gmail_query: "subject:bradescard OR from:bradescard newer_than:45d"
+
+mercado_pago:
+  enabled: true
+  gmail_query: "from:mercadopago OR from:mercadolivre newer_than:45d"
+
+splitwise:
+  enabled: true
+  export_path: data/financas/splitwise_export.csv
+  partner_name: Partner
+
+split_patterns:
+  - "ifood"
+  - "uber"
+  - "99"

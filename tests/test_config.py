@@ -1,5 +1,5 @@
 import pytest
-from thai_bot.config import load_settings
+from alfredo.config import load_settings
 
 
 def test_load_settings_requires_token(monkeypatch):

@@ -23,6 +23,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.PRIVATE_CONFIG_REPO }}
+          token: ${{ secrets.PRIVATE_CONFIG_PAT }}
+          path: private-config
+
+      - name: Point Alfredo at private config
+        if: ${{ secrets.PRIVATE_CONFIG_PAT != '' }}
+        run: echo "ALFREDO_CONFIG_ROOT=${GITHUB_WORKSPACE}/private-config" >> "$GITHUB_ENV"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -63,7 +75,7 @@ jobs:
               raise SystemExit("jobs/financas/run.py")
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
-          from thai_bot.jobs.base import JobContext
+          from alfredo.jobs.base import JobContext
 
           today = date.today()
           mode = (os.environ.get("FINANCAS_MODE") or "").strip()
@@ -108,7 +120,7 @@ jobs:
             echo "::warning::Skipping Cloudflare Pages deploy; CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set."
             exit 0
           fi
-          npx --yes wrangler@4.173.1 pages deploy sites/financas --project-name=thai-bot-financas
+          npx --yes wrangler@4.173.1 pages deploy sites/financas --project-name=alfredo-financas
 
       - name: Notify Telegram
         env:
@@ -119,7 +131,7 @@ jobs:
           python <<'PY'
           import os
           from pathlib import Path
-          from thai_bot.notify import send_telegram_message
+          from alfredo.notify import send_telegram_message
 
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -143,7 +155,7 @@ jobs:
         run: |
           python <<'PY'
           import os
-          from thai_bot.notify import send_telegram_message
+          from alfredo.notify import send_telegram_message
 
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()

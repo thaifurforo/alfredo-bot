@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from thai_bot.ollama_client import check_ollama, generate
+from alfredo.ollama_client import check_ollama, generate
 
 
 @pytest.mark.asyncio

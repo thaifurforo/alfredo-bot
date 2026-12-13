@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from thai_bot.mercado_pago import parse_mercado_pago_text
+from alfredo.mercado_pago import parse_mercado_pago_text
 
 ROOT = Path(__file__).resolve().parents[1]
 

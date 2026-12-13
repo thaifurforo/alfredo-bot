@@ -2,7 +2,7 @@ import json
 
 from test_email_job import FakeGmail
 
-from thai_bot.email_commands import (
+from alfredo.email_commands import (
     apply_commands,
     parse_email_command,
     parse_email_commands,

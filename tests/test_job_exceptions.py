@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from thai_bot.job_exceptions import persist_job_exceptions
-from thai_bot.jobs.base import JobResult
-from thai_bot.exceptions_queue import list_exceptions
+from alfredo.job_exceptions import persist_job_exceptions
+from alfredo.jobs.base import JobResult
+from alfredo.exceptions_queue import list_exceptions
 
 
 def test_persist_job_exceptions_skips_dry_run(tmp_path: Path):

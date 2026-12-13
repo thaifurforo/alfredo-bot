@@ -1,7 +1,7 @@
 [project]
-name = "thai-bot"
+name = "alfredo-bot"
 version = "0.1.0"
-description = "Assistente local (Ollama) + jobs determinísticos"
+description = "Alfredo: mordomo de gestão pessoal (Telegram + jobs + Ollama local)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -19,9 +19,9 @@ dependencies = [
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 
 [project.scripts]
-thai-bot = "thai_bot.__main__:main"
-thai-bot-doctor = "thai_bot.doctor:main"
-thai-bot-smoke = "thai_bot.smoke:main"
+alfredo = "alfredo.__main__:main"
+alfredo-doctor = "alfredo.doctor:main"
+alfredo-smoke = "alfredo.smoke:main"
 
 [build-system]
 requires = ["setuptools>=68"]

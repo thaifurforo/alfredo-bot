@@ -4,7 +4,7 @@ Deterministic inbox triage from `patterns.yaml` (`important_keep`, `archive_labe
 
 ## OAuth
 
-Follow [docs/setup-m2-gmail-cloudflare.md](../../docs/setup-m2-gmail-cloudflare.md). Set `GOOGLE_TOKEN_JSON` or `GOOGLE_TOKEN_FILE`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` when they are not already inside the token JSON.
+Follow [docs/operations/gmail-cloudflare.md](../../docs/operations/gmail-cloudflare.md). Set `GOOGLE_TOKEN_JSON` or `GOOGLE_TOKEN_FILE`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` when they are not already inside the token JSON.
 
 ## Run
 

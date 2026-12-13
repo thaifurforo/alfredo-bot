@@ -2,8 +2,8 @@ import importlib.util
 from datetime import date
 from pathlib import Path
 
-from thai_bot.email_rules import EmailMessageView
-from thai_bot.jobs.base import JobContext
+from alfredo.email_rules import EmailMessageView
+from alfredo.jobs.base import JobContext
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "fixtures" / "financas" / "nubank_fatura_sample.txt"
@@ -57,7 +57,7 @@ def test_financas_job_writes_panel(tmp_path: Path):
                 "html_path": html,
                 "state_path": state,
                 "exceptions_dir": exc,
-                "config_path": ROOT / "config" / "financas.yaml",
+                "config_path": ROOT / "config" / "examples" / "financas.yaml",
                 "skip_gmail": True,
                 "splitwise_text": "",
                 "exceptions_root": tmp_path / "queue",
@@ -81,7 +81,7 @@ def test_financas_job_zero_faturas_config_only(tmp_path: Path):
                 "html_path": tmp_path / "index.html",
                 "state_path": tmp_path / "state.json",
                 "exceptions_dir": tmp_path / "exceptions",
-                "config_path": ROOT / "config" / "financas.yaml",
+                "config_path": ROOT / "config" / "examples" / "financas.yaml",
                 "skip_gmail": True,
                 "exceptions_root": tmp_path / "queue",
             },
@@ -104,7 +104,7 @@ def test_financas_job_gmail_fake(tmp_path: Path):
                 "html_path": tmp_path / "index.html",
                 "state_path": tmp_path / "state.json",
                 "exceptions_dir": tmp_path / "exceptions",
-                "config_path": ROOT / "config" / "financas.yaml",
+                "config_path": ROOT / "config" / "examples" / "financas.yaml",
                 "texts": {"itau": "", "mercado_pago": "", "bradescard": ""},
                 "exceptions_root": tmp_path / "queue",
             },
@@ -122,7 +122,7 @@ def test_financas_job_conferencia_skips_mid_month(tmp_path: Path):
                 "mode": "conferencia",
                 "today": date(2025, 11, 15),
                 "skip_gmail": True,
-                "config_path": ROOT / "config" / "financas.yaml",
+                "config_path": ROOT / "config" / "examples" / "financas.yaml",
             },
         )
     )
@@ -146,7 +146,7 @@ def test_financas_job_with_splitwise(tmp_path: Path):
                 "html_path": tmp_path / "index.html",
                 "state_path": tmp_path / "state.json",
                 "exceptions_dir": tmp_path / "exceptions",
-                "config_path": ROOT / "config" / "financas.yaml",
+                "config_path": ROOT / "config" / "examples" / "financas.yaml",
                 "skip_gmail": True,
                 "exceptions_root": tmp_path / "queue",
             },

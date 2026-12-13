@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from thai_bot.exceptions_queue import (
+from alfredo.exceptions_queue import (
     get_exception,
     list_exceptions,
     resolve_exception,

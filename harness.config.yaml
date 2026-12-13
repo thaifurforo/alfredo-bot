@@ -1,4 +1,23 @@
+project:
+  name: Alfredo
+
 project_tracking:
   tool: local
+  source_of_truth: markdown
+
 release_management:
   strategy: none
+
+hierarchy:
+  level1: epic
+  level2: user-story
+  level3: task
+
+delivery_docs:
+  path: .milestones
+
+skills:
+  tlc_spec_driven: false
+  context7: true
+  superpowers: true
+  mermaid_studio: false
