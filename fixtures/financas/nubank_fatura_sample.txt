@@ -1,0 +1,6 @@
+# Synthetic Nubank fatura lines (not real data)
+05 nov  Padaria Central  - R$ 28,90
+12 nov  iFood *Restaurante  - R$ 64,50
+18 nov  Uber Trip  - R$ 22,10
+20 nov  Mercado Extra  - R$ 150,00 cartao 5607
+28 nov  Pagamento recebido  R$ 500,00
