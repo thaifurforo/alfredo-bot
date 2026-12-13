@@ -21,6 +21,7 @@ class SummaryItem:
     suggested_label: str
     status: str
     gmail_url: str
+    category: str | None = None
 
 
 def gmail_mobile_url(thread_id: str) -> str:
@@ -46,9 +47,11 @@ def append_important(
     subject: str,
     reason: str,
     label: str,
+    category: str | None = None,
 ) -> SummaryItem:
     item_id = int(state["next_id"])
     state["next_id"] = item_id + 1
+    stored_category = (category or "").strip() or None
     item = SummaryItem(
         id=item_id,
         thread_id=thread_id,
@@ -60,6 +63,7 @@ def append_important(
         suggested_label=label,
         status="em aberto",
         gmail_url=gmail_mobile_url(thread_id),
+        category=stored_category,
     )
     state["items"].append(asdict(item))
     return item
@@ -96,6 +100,47 @@ def render_html(state: dict) -> str:
         "</body>\n"
         "</html>\n"
     )
+
+
+def refresh_item_statuses(state: dict, gmail) -> None:
+    """Update open rows from Gmail: trash → apagado, out of inbox → arquivado.
+
+    The message id wins over the thread id. Missing ids stay em aberto.
+    Other statuses are left alone. Call this after inbox mutations.
+    """
+    items = state.get("items") or []
+    open_items = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("status") == "em aberto"
+    ]
+    if not open_items:
+        return
+    needed: list[str] = []
+    for item in open_items:
+        for key in (item.get("message_id"), item.get("thread_id")):
+            text = str(key or "")
+            if text and text not in needed:
+                needed.append(text)
+    statuses = gmail.message_statuses(needed)
+    if not isinstance(statuses, dict):
+        return
+    for item in open_items:
+        place = _place_for(item, statuses)
+        if place == "trash":
+            item["status"] = "apagado"
+        elif place == "archived":
+            item["status"] = "arquivado"
+
+
+def _place_for(item: dict, statuses: dict) -> str | None:
+    message_id = str(item.get("message_id") or "")
+    if message_id and message_id in statuses:
+        return str(statuses[message_id])
+    thread_id = str(item.get("thread_id") or "")
+    if thread_id and thread_id in statuses:
+        return str(statuses[thread_id])
+    return None
 
 
 def write_summary(state: dict, html_path: Path, state_path: Path) -> None:

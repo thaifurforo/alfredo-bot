@@ -16,3 +16,7 @@ Ver docs/superpowers/specs/2026-03-12-thai-bot-design.md
 ## Setup (M2)
 
 Gmail OAuth, o workflow diário, e Cloudflare Access: [docs/setup-m2-gmail-cloudflare.md](docs/setup-m2-gmail-cloudflare.md). GitHub Pages não é usado.
+
+## Comandos (M3)
+
+`/email` continua dry-run. No chat: `concluí`, `arquiva` e `apaga` com os números do resumo. Detalhe em [jobs/email/README.md](jobs/email/README.md).
