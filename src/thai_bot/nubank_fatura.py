@@ -39,6 +39,7 @@ class Transaction:
     amount: float
     card_last4: str | None = None
     card_tag: str | None = None
+    source: str = "nubank"
 
 
 def parse_nubank_fatura_text(
@@ -78,6 +79,7 @@ def parse_nubank_fatura_text(
                 amount=amount,
                 card_last4=last4,
                 card_tag=tag,
+                source="nubank",
             )
         )
     return out
@@ -127,6 +129,7 @@ def _parse_csv(text: str) -> list[Transaction]:
                 amount=amount,
                 card_last4=last4,
                 card_tag=tag,
+                source="nubank",
             )
         )
     return out
