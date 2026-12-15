@@ -65,6 +65,10 @@ jobs:
 
           result = module.run(JobContext(dry_run=False, config={}))
           print(result.summary)
+          for exc in result.exceptions:
+              # error key only — no message bodies, tokens, or URLs
+              kind = exc.get("error") if isinstance(exc, dict) else type(exc).__name__
+              print(f"terapia exception: {kind}")
           out = Path(os.environ["RUNNER_TEMP"]) / "terapia-summary-line.txt"
           out.write_text(result.summary.strip() + "\n", encoding="utf-8")
           match = re.search(r"(\d+)\s+salvos", result.summary)

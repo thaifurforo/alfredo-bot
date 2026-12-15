@@ -10,7 +10,10 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaInMemoryUpload
 
-DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+# Full Drive scope: root folder id comes from DRIVE_TERAPIA_ROOT_ID (user-created).
+# drive.file cannot reliably write into an arbitrary pre-existing folder.
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
+DRIVE_FILE_SCOPE = DRIVE_SCOPE  # backwards-compatible alias
 _TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 
@@ -116,11 +119,10 @@ def upload_bytes(
 
 def build_drive_service():
     info = _token_info()
-    scopes = [DRIVE_FILE_SCOPE]
-    # Reuse same token file; user must have re-consented with Drive scope.
+    # Reuse same token JSON; remint if Drive scope was not granted at consent.
     gmail_scope = "https://www.googleapis.com/auth/gmail.modify"
     gmail_readonly = "https://www.googleapis.com/auth/gmail.readonly"
-    scopes = [gmail_readonly, gmail_scope, DRIVE_FILE_SCOPE]
+    scopes = [gmail_readonly, gmail_scope, DRIVE_SCOPE]
     creds = Credentials.from_authorized_user_info(info, scopes=scopes)
     return build("drive", "v3", credentials=creds, cache_discovery=False)
 

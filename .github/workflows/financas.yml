@@ -112,6 +112,13 @@ jobs:
             exit 0
           fi
           git commit -m "chore: update financas panel state"
+          for i in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "push rejected (attempt $i); rebasing onto origin/main"
+            git pull --rebase origin main
+          done
           git push
 
       - name: Deploy Cloudflare Pages
