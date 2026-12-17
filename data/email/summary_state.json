@@ -1,5 +1,5 @@
 {
-  "next_id": 9,
+  "next_id": 11,
   "items": [
     {
       "id": 1,
@@ -103,6 +103,32 @@
       "suggested_label": "",
       "status": "em aberto",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a1e9c4c2d0b78bc",
+      "category": null
+    },
+    {
+      "id": 9,
+      "thread_id": "1a281320c5830bb2",
+      "message_id": "1a281320c5830bb2",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança para thaifurforo@gmail.com",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a281320c5830bb2",
+      "category": null
+    },
+    {
+      "id": 10,
+      "thread_id": "1a28132079245d01",
+      "message_id": "1a28132079245d01",
+      "from_addr": "Google <no-reply@accounts.google.com>",
+      "subject": "Alerta de segurança",
+      "reason": "Alerta de segurança",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a28132079245d01",
       "category": null
     }
   ]
