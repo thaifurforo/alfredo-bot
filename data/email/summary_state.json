@@ -1,5 +1,5 @@
 {
-  "next_id": 11,
+  "next_id": 12,
   "items": [
     {
       "id": 1,
@@ -129,6 +129,19 @@
       "suggested_label": "",
       "status": "em aberto",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a28132079245d01",
+      "category": null
+    },
+    {
+      "id": 11,
+      "thread_id": "1a285df234c99ea5",
+      "message_id": "1a285df234c99ea5",
+      "from_addr": "OLX <dicas@newsolx.com.br>",
+      "subject": "Thainara, sua retrospectiva OLX chegou ⏪",
+      "reason": "Mensagem OLX",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a285df234c99ea5",
       "category": null
     }
   ]
