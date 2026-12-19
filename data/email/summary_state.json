@@ -1,5 +1,5 @@
 {
-  "next_id": 12,
+  "next_id": 13,
   "items": [
     {
       "id": 1,
@@ -142,6 +142,19 @@
       "suggested_label": "",
       "status": "em aberto",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a285df234c99ea5",
+      "category": null
+    },
+    {
+      "id": 12,
+      "thread_id": "1a28bb1e7e01d0c8",
+      "message_id": "1a28bb1e7e01d0c8",
+      "from_addr": "OLX <olx@newsolx.com.br>",
+      "subject": "Quando o Papai Noel precisa trocar de carro, ele busca na OLX",
+      "reason": "Mensagem OLX",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a28bb1e7e01d0c8",
       "category": null
     }
   ]
