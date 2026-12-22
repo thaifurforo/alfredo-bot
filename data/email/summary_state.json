@@ -1,5 +1,5 @@
 {
-  "next_id": 13,
+  "next_id": 15,
   "items": [
     {
       "id": 1,
@@ -155,6 +155,32 @@
       "suggested_label": "",
       "status": "em aberto",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a28bb1e7e01d0c8",
+      "category": null
+    },
+    {
+      "id": 13,
+      "thread_id": "1a29e7e0a6586135",
+      "message_id": "1a29e7e0a6586135",
+      "from_addr": "OLX <olx@newsolx.com.br>",
+      "subject": "Garantia da OLX é proteção do começo ao fim",
+      "reason": "Mensagem OLX",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a29e7e0a6586135",
+      "category": null
+    },
+    {
+      "id": 14,
+      "thread_id": "1a29e1299f01eedb",
+      "message_id": "1a29e1299f01eedb",
+      "from_addr": "Enjoei <no-reply@marketing.enjoei.com.br>",
+      "subject": "É feeesta na sua lojinha! 🎉",
+      "reason": "Mensagem Enjoei",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a29e1299f01eedb",
       "category": null
     }
   ]
