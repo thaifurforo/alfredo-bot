@@ -1,5 +1,5 @@
 {
-  "next_id": 15,
+  "next_id": 16,
   "items": [
     {
       "id": 1,
@@ -181,6 +181,19 @@
       "suggested_label": "",
       "status": "em aberto",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a29e1299f01eedb",
+      "category": null
+    },
+    {
+      "id": 15,
+      "thread_id": "1a2a3683601df580",
+      "message_id": "1a2a3683601df580",
+      "from_addr": "OLX <dicas@newsolx.com.br>",
+      "subject": "Sua Retrospectiva OLX 2026 chegou",
+      "reason": "Mensagem OLX",
+      "suggested_action": "manter",
+      "suggested_label": "",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a2a3683601df580",
       "category": null
     }
   ]
