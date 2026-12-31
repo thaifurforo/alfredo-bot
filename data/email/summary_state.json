@@ -1,5 +1,5 @@
 {
-  "next_id": 16,
+  "next_id": 17,
   "items": [
     {
       "id": 1,
@@ -192,9 +192,22 @@
       "reason": "Mensagem OLX",
       "suggested_action": "manter",
       "suggested_label": "",
-      "status": "em aberto",
+      "status": "apagado",
       "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a2a3683601df580",
       "category": null
+    },
+    {
+      "id": 16,
+      "thread_id": "1a2c81d61a6795e4",
+      "message_id": "1a2c81d61a6795e4",
+      "from_addr": "Allianz Seguros <relacionamento@allianzbr.com.br>",
+      "subject": "Seu seguro está perto do vencimento!",
+      "reason": "Fatura a pagar",
+      "suggested_action": "manter",
+      "suggested_label": "Finanças/Contas",
+      "status": "em aberto",
+      "gmail_url": "https://mail.google.com/mail/mu/mp/441/#cv/Entrada/1a2c81d61a6795e4",
+      "category": "order_receipt"
     }
   ]
 }
